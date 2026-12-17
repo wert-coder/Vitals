@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+build/
+.DS_Store
+Resources/icon-1024.png
+Resources/AppIcon.icns
