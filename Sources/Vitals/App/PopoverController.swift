@@ -94,9 +94,16 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
         guard let button else { return }
         refresh()
+        heartbeat.isActive = false
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+
+        /* Let the popover window appear first, then ease the content in. */
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+            guard let self, self.popover.isShown else { return }
+            self.heartbeat.isActive = true
+        }
     }
 
     func toggle(relativeTo button: NSStatusBarButton?) {

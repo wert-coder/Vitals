@@ -130,7 +130,7 @@ enum Render {
         let popover = popoverView()
             .environment(\.isSnapshot, true)
             .environment(\.colorScheme, dark ? .dark : .light)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.panelRadius, style: .continuous))
 
         save(popover, to: path, scale: 2)
 

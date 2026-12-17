@@ -20,9 +20,17 @@ extension View {
     func glassSurface(
         cornerRadius: CGFloat,
         tint: Color? = nil,
-        interactive: Bool = false
+        interactive: Bool = false,
+        transparent: Bool = false
     ) -> some View {
-        modifier(GlassSurface(cornerRadius: cornerRadius, tint: tint, interactive: interactive))
+        modifier(
+            GlassSurface(
+                cornerRadius: cornerRadius,
+                tint: tint,
+                interactive: interactive,
+                transparent: transparent
+            )
+        )
     }
 }
 
@@ -32,18 +40,29 @@ struct GlassSurface: ViewModifier {
     var cornerRadius: CGFloat
     var tint: Color?
     var interactive: Bool
+    var transparent: Bool
 
     @Environment(\.isSnapshot) private var isSnapshot
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         if #available(macOS 26.0, *), !isSnapshot {
-            content.glassEffect(
-                .regular
-                    .tint(tint?.opacity(0.18))
-                    .interactive(interactive),
-                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            )
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            if transparent, !interactive {
+                /* Clear glass keeps the cards airy and lets the backdrop glow
+                   show through; small controls stay regular for contrast. */
+                content.glassEffect(
+                    .clear.tint(tint?.opacity(0.10)),
+                    in: shape
+                )
+            } else {
+                content.glassEffect(
+                    .regular
+                        .tint(tint?.opacity(0.16))
+                        .interactive(interactive),
+                    in: shape
+                )
+            }
         } else {
             let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             let dark = scheme == .dark
@@ -112,7 +131,7 @@ struct Tile<Content: View>: View {
             .padding(.horizontal, Theme.tilePadding)
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassSurface(cornerRadius: Theme.tileRadius, tint: tint)
+            .glassSurface(cornerRadius: Theme.tileRadius, tint: tint, transparent: true)
     }
 }
 
@@ -258,6 +277,8 @@ struct SegmentedControl<Value: Hashable>: View {
     let selection: Value
     let onSelect: (Value) -> Void
 
+    @Namespace private var selectionNamespace
+
     var body: some View {
         HStack(spacing: 1) {
             ForEach(options) { option in
@@ -289,6 +310,10 @@ struct SegmentedControl<Value: Hashable>: View {
                                             )
                                     }
                                     .shadow(color: Color.black.opacity(0.12), radius: 2, x: 0, y: 1)
+                                    .matchedGeometryEffect(
+                                        id: "selection",
+                                        in: selectionNamespace
+                                    )
                             }
                         }
                         .contentShape(Capsule())
@@ -298,6 +323,10 @@ struct SegmentedControl<Value: Hashable>: View {
         }
         .padding(2)
         .glassSurface(cornerRadius: 999)
+        .animation(
+            .spring(response: 0.28, dampingFraction: 0.86),
+            value: selection
+        )
     }
 }
 
@@ -330,8 +359,8 @@ struct GlassPicker<Value: Hashable>: View {
         }
         .menuStyle(.borderlessButton)
         .frame(width: width, height: 24)
-        .glassSurface(cornerRadius: 8, interactive: true)
-        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .glassSurface(cornerRadius: 10, interactive: true)
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
@@ -448,10 +477,10 @@ struct ProcessRow: View {
                         .aspectRatio(contentMode: .fit)
                 } else {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(Color.primary.opacity(0.075))
                             .overlay {
-                                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
                                     .strokeBorder(Theme.divider, lineWidth: 0.5)
                             }
                         Text(monogram)

@@ -26,7 +26,7 @@ Vitals lives in the menu bar and stays out of the way. A live ECG sweep and a fi
 - **Temperature & fan** — CPU and GPU die temperatures from AppleSMC, thermal state, and fan speed. Apple Silicon fans often stop completely when cool, so a stopped fan reads **Idle**.
 - **Network** — switch between **Live** rates, **Today's** total, and the **Session** total, with a dual sparkline.
 - **Top processes** — the four busiest processes by CPU or memory, with app icons and relative usage bars.
-- **Native by design** — AppKit `NSStatusItem` + `NSPopover` hosting SwiftUI. On macOS 26 the cards and controls use native Liquid Glass; older releases get a matching translucent fallback.
+- **Native by design** — AppKit `NSStatusItem` + `NSPopover` hosting SwiftUI. On macOS 26 the cards use native clear Liquid Glass and the panel eases in with a soft scale-and-fade; older releases get a matching translucent fallback.
 
 <p align="center">
   <img src="docs/menubar.png" width="212" alt="Vitals menu bar readout: animated ECG sweep, CPU percentage and temperature">

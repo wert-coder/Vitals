@@ -127,7 +127,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
-            .glassSurface(cornerRadius: 14)
+            .glassSurface(cornerRadius: Theme.tileRadius, transparent: true)
         }
     }
 

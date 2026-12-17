@@ -8,7 +8,8 @@ enum Theme {
     static let topPadding: CGFloat = 12
     static let bottomPadding: CGFloat = 10
     static let tilePadding: CGFloat = 12
-    static let tileRadius: CGFloat = 16
+    static let tileRadius: CGFloat = 20
+    static let panelRadius: CGFloat = 20
     static let gap: CGFloat = 8
 
     static let cpu = Color(nsColor: .systemBlue)
@@ -47,20 +48,20 @@ enum Theme {
     /* Fallback surfaces for macOS 14/15 and for deterministic snapshots. The
        live app on macOS 26 uses the system Liquid Glass material instead. */
     static let glassFillTop = dynamic(
-        light: NSColor(white: 1, alpha: 0.66),
-        dark: NSColor(white: 1, alpha: 0.13)
+        light: NSColor(white: 1, alpha: 0.52),
+        dark: NSColor(white: 1, alpha: 0.10)
     )
     static let glassFillBottom = dynamic(
-        light: NSColor(white: 1, alpha: 0.38),
-        dark: NSColor(white: 1, alpha: 0.055)
+        light: NSColor(white: 1, alpha: 0.24),
+        dark: NSColor(white: 1, alpha: 0.04)
     )
     static let glassBorderTop = dynamic(
-        light: NSColor(white: 1, alpha: 0.95),
-        dark: NSColor(white: 1, alpha: 0.28)
+        light: NSColor(white: 1, alpha: 0.88),
+        dark: NSColor(white: 1, alpha: 0.25)
     )
     static let glassBorderBottom = dynamic(
-        light: NSColor(white: 1, alpha: 0.35),
-        dark: NSColor(white: 1, alpha: 0.07)
+        light: NSColor(white: 1, alpha: 0.30),
+        dark: NSColor(white: 1, alpha: 0.06)
     )
 
     private static func dynamic(light: NSColor, dark: NSColor) -> Color {
@@ -80,28 +81,28 @@ struct AppBackdrop: View {
             Theme.backdrop
 
             RadialGradient(
-                colors: [Theme.cpu.opacity(dark ? 0.26 : 0.17), .clear],
+                colors: [Theme.cpu.opacity(dark ? 0.30 : 0.21), .clear],
                 center: .topLeading,
                 startRadius: 0,
                 endRadius: 360
             )
 
             RadialGradient(
-                colors: [Theme.memory.opacity(dark ? 0.20 : 0.13), .clear],
+                colors: [Theme.memory.opacity(dark ? 0.24 : 0.16), .clear],
                 center: UnitPoint(x: 0.92, y: 0.24),
                 startRadius: 0,
                 endRadius: 320
             )
 
             RadialGradient(
-                colors: [Theme.temperature.opacity(dark ? 0.12 : 0.08), .clear],
+                colors: [Theme.temperature.opacity(dark ? 0.14 : 0.09), .clear],
                 center: UnitPoint(x: 0.08, y: 0.96),
                 startRadius: 0,
                 endRadius: 280
             )
 
             LinearGradient(
-                colors: [Color.white.opacity(dark ? 0.05 : 0.22), .clear],
+                colors: [Color.white.opacity(dark ? 0.06 : 0.24), .clear],
                 startPoint: .top,
                 endPoint: UnitPoint(x: 0.5, y: 0.45)
             )

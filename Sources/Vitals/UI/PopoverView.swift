@@ -18,6 +18,12 @@ struct PopoverView: View {
     let onSettings: () -> Void
     let onQuit: () -> Void
 
+    @Environment(\.isSnapshot) private var isSnapshot
+
+    private var contentVisible: Bool {
+        isSnapshot || heartbeat.isActive
+    }
+
     var body: some View {
         let snapshot = state.snapshot
 
@@ -34,6 +40,9 @@ struct PopoverView: View {
         .padding(.top, Theme.topPadding)
         .padding(.bottom, Theme.bottomPadding)
         .frame(width: Theme.width, height: Theme.height, alignment: .top)
+        .scaleEffect(contentVisible ? 1 : 0.97)
+        .opacity(contentVisible ? 1 : 0)
+        .animation(.easeOut(duration: 0.22), value: contentVisible)
         .background(AppBackdrop())
     }
 
