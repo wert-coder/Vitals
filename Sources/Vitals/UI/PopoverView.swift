@@ -33,6 +33,7 @@ struct PopoverView: View {
         .padding(.top, Theme.topPadding)
         .padding(.bottom, Theme.bottomPadding)
         .frame(width: Theme.width, height: Theme.height, alignment: .top)
+        .background(AmbientBackdrop())
     }
 
     /* MARK: - Header */
@@ -57,7 +58,7 @@ struct PopoverView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Vitals")
                     .font(.system(size: 13, weight: .semibold))
-                Text("\(state.chipName) · up \(Fmt.uptime(state.uptime))")
+                Text("Up \(Fmt.uptime(state.uptime))")
                     .font(.system(size: 9.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -77,7 +78,7 @@ struct PopoverView: View {
     /* MARK: - CPU */
 
     private func cpuTile(snapshot: MetricsSnapshot, history: MetricsHistory) -> some View {
-        Tile {
+        Tile(tint: Theme.cpu) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 5) {
                     Image(systemName: "cpu")
@@ -108,7 +109,9 @@ struct PopoverView: View {
                         values: history.cpu,
                         color: Theme.cpu,
                         range: 0...1,
-                        lineWidth: 1.6
+                        lineWidth: 1.6,
+                        grid: true,
+                        endpoint: true
                     )
                     .frame(height: 28)
                 }
@@ -119,7 +122,7 @@ struct PopoverView: View {
     /* MARK: - Memory */
 
     private func memoryTile(memory: MemoryMetrics) -> some View {
-        Tile {
+        Tile(tint: Theme.memory) {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 5) {
                     Image(systemName: "memorychip")
@@ -131,6 +134,7 @@ struct PopoverView: View {
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 4)
                     PressureBadge(pressure: memory.pressure)
+                        .help("Kernel memory pressure: \(memory.pressure.label)")
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -185,7 +189,7 @@ struct PopoverView: View {
     /* MARK: - Temperature */
 
     private func temperatureTile(thermal: ThermalMetrics) -> some View {
-        Tile {
+        Tile(tint: Theme.temperature) {
             VStack(spacing: 6) {
                 HStack(spacing: 5) {
                     Image(systemName: "thermometer.medium")
@@ -219,22 +223,41 @@ struct PopoverView: View {
                 .foregroundStyle(.secondary)
             Text(value.map { Fmt.temperature($0, unit: settings.tempUnit) } ?? "—")
                 .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                .foregroundStyle(temperatureColor(value))
                 .contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity)
     }
 
     private func fanColumn(_ fans: [Double]) -> some View {
-        VStack(spacing: 1) {
+        let maximum = fans.max()
+        let idle = maximum.map { $0 < 1 } ?? false
+
+        return VStack(spacing: 1) {
             Text("FAN")
                 .font(.system(size: 8.5, weight: .medium))
                 .foregroundStyle(.secondary)
-            Text(fans.isEmpty ? "—" : Fmt.rpm(fans.max() ?? 0))
+            Text(fans.isEmpty ? "—" : (idle ? "Idle" : Fmt.rpm(maximum ?? 0)))
                 .font(.system(size: 16, weight: .semibold).monospacedDigit())
+                .foregroundStyle(idle ? Color.secondary : Color.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
+        .help(
+            fans.isEmpty
+                ? "No fan detected"
+                : (idle
+                    ? "The fan is stopped while the Mac is cool. It spins up automatically under load."
+                    : "Current fan speed")
+        )
+    }
+
+    private func temperatureColor(_ celsius: Double?) -> Color {
+        guard let celsius else { return .secondary }
+        if celsius >= 95 { return Color(nsColor: .systemRed) }
+        if celsius >= 80 { return Color(nsColor: .systemOrange) }
+        return .primary
     }
 
     private func thermalStateLabel(_ state: ProcessInfo.ThermalState) -> String {
@@ -260,7 +283,7 @@ struct PopoverView: View {
     /* MARK: - Network */
 
     private func networkTile(network: NetworkMetrics, history: MetricsHistory) -> some View {
-        Tile {
+        Tile(tint: Theme.netDown) {
             VStack(spacing: 6) {
                 HStack(spacing: 5) {
                     Image(systemName: "network")
@@ -278,6 +301,7 @@ struct PopoverView: View {
                         selection: settings.networkScope,
                         onSelect: { settings.networkScope = $0 }
                     )
+                    .help("Live rates, today's totals, or this session")
                 }
 
                 if settings.networkScope == .live {
@@ -314,6 +338,7 @@ struct PopoverView: View {
                 upColor: Theme.netUp
             )
             .frame(height: 34)
+            .help("Download and upload over the last 60 samples")
         }
         .frame(height: 36)
     }
@@ -355,6 +380,11 @@ struct PopoverView: View {
             )
         }
         .frame(height: 36)
+        .help(
+            scope == .today
+                ? "Total traffic seen while Vitals was running today. Resets at midnight."
+                : "Total traffic since Vitals launched."
+        )
     }
 
     private func totalColumn(icon: String, title: String, value: String, color: Color) -> some View {
@@ -385,9 +415,13 @@ struct PopoverView: View {
             .map { processMode == .cpu ? $0.cpu : Double($0.memory) }
             .max() ?? 1
 
-        return Tile {
+        return Tile(tint: processMode == .cpu ? Theme.cpu : Theme.memory) {
             VStack(spacing: 4) {
                 HStack(spacing: 6) {
+                    Image(systemName: "list.bullet")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(processMode == .cpu ? Theme.cpu : Theme.memory)
+                        .frame(width: 12)
                     Text("Top Processes")
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(.secondary)

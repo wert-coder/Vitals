@@ -74,21 +74,23 @@ final class ProcessSampler {
             return cached
         }
 
-        var buffer = [CChar](repeating: 0, count: 256)
-        let length = buffer.withUnsafeMutableBufferPointer { pointer in
-            proc_name(pid, pointer.baseAddress, UInt32(pointer.count))
+        /* proc_name truncates long helper names (around 31 bytes), so the
+           executable's own file name is preferred when it is available. */
+        var result = ""
+        var pathBuffer = [CChar](repeating: 0, count: 4096)
+        let pathLength = pathBuffer.withUnsafeMutableBufferPointer { pointer in
+            proc_pidpath(pid, pointer.baseAddress, UInt32(pointer.count))
+        }
+        if pathLength > 0 {
+            result = URL(fileURLWithPath: String(cString: pathBuffer)).lastPathComponent
         }
 
-        var result = length > 0 ? String(cString: buffer) : ""
-
         if result.isEmpty {
-            var pathBuffer = [CChar](repeating: 0, count: 4096)
-            let pathLength = pathBuffer.withUnsafeMutableBufferPointer { pointer in
-                proc_pidpath(pid, pointer.baseAddress, UInt32(pointer.count))
+            var buffer = [CChar](repeating: 0, count: 256)
+            let length = buffer.withUnsafeMutableBufferPointer { pointer in
+                proc_name(pid, pointer.baseAddress, UInt32(pointer.count))
             }
-            if pathLength > 0 {
-                result = URL(fileURLWithPath: String(cString: pathBuffer)).lastPathComponent
-            }
+            result = length > 0 ? String(cString: buffer) : ""
         }
 
         if result.isEmpty {

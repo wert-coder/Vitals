@@ -14,8 +14,11 @@ double vitals_temp_value(int index);
 int vitals_fan_count(void);
 double vitals_fan_rpm(int index);
 
-/* Last-resort CPU temperature from classic SMC keys (mostly Intel). */
+/* Apple Silicon CPU / GPU / SoC die temperatures via SMC key discovery.
+   Returns NAN when no matching sensors are available. */
 double vitals_smc_cpu_temp(void);
+double vitals_smc_gpu_temp(void);
+double vitals_smc_soc_temp(void);
 
 #ifdef __cplusplus
 }

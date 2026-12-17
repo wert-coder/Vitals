@@ -32,7 +32,6 @@ enum Render {
 
         var state = MetricsState()
         state.snapshot = snapshot
-        state.chipName = Sysctl.string("machdep.cpu.brand_string") ?? "Mac"
         state.uptime = ProcessInfo.processInfo.systemUptime
         state.history = syntheticHistory(for: snapshot)
 

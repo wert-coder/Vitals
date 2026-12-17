@@ -7,7 +7,6 @@ final class MetricsStore: ObservableObject {
 
     init() {
         var initial = MetricsState()
-        initial.chipName = Sysctl.string("machdep.cpu.brand_string") ?? "Mac"
         initial.uptime = ProcessInfo.processInfo.systemUptime
         state = initial
     }
@@ -18,7 +17,6 @@ final class MetricsStore: ObservableObject {
         var next = MetricsState()
         next.snapshot = snapshot
         next.history = history
-        next.chipName = state.chipName
         next.uptime = ProcessInfo.processInfo.systemUptime
         state = next
     }

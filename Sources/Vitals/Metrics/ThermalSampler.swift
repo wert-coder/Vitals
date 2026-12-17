@@ -31,19 +31,23 @@ final class ThermalSampler {
             }
         }
 
-        var cpuTemp = cpuTemps.max()
-        if cpuTemp == nil {
-            cpuTemp = dieTemps.max()
+        var cpuTemp: Double?
+        let smcCPU = vitals_smc_cpu_temp()
+        if smcCPU.isFinite, smcCPU > 5, smcCPU < 150 {
+            cpuTemp = smcCPU
+        } else {
+            cpuTemp = cpuTemps.max() ?? dieTemps.max() ?? socTemps.max()
         }
-        if cpuTemp == nil, let soc = socTemps.max() {
-            cpuTemp = soc
-        }
-        if cpuTemp == nil {
-            let smcTemp = vitals_smc_cpu_temp()
-            if smcTemp.isFinite, smcTemp > 5, smcTemp < 150 {
-                cpuTemp = smcTemp
-            }
-        }
+
+        let smcGPU = vitals_smc_gpu_temp()
+        let gpuTemp = (smcGPU.isFinite && smcGPU > 5 && smcGPU < 150)
+            ? smcGPU
+            : gpuTemps.max()
+
+        let smcSOC = vitals_smc_soc_temp()
+        let socTemp = (smcSOC.isFinite && smcSOC > 5 && smcSOC < 150)
+            ? smcSOC
+            : socTemps.max()
 
         var fans: [Double] = []
         let fanCount = vitals_fan_count()
@@ -58,8 +62,8 @@ final class ThermalSampler {
 
         return ThermalMetrics(
             cpuTemp: cpuTemp,
-            gpuTemp: gpuTemps.max(),
-            socTemp: socTemps.max(),
+            gpuTemp: gpuTemp,
+            socTemp: socTemp,
             batteryTemp: batteryTemps.max(),
             fanRPMs: fans,
             thermalState: ProcessInfo.processInfo.thermalState

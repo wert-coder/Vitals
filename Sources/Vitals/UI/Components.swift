@@ -4,9 +4,11 @@ import SwiftUI
 /* MARK: - Surfaces */
 
 struct Tile<Content: View>: View {
+    private let tint: Color
     private let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    init(tint: Color = .clear, @ViewBuilder content: () -> Content) {
+        self.tint = tint
         self.content = content()
     }
 
@@ -22,7 +24,7 @@ struct Tile<Content: View>: View {
                             .fill(
                                 LinearGradient(
                                     colors: [
-                                        Color.white.opacity(0.18),
+                                        Color.white.opacity(0.16),
                                         Color.white.opacity(0.0)
                                     ],
                                     startPoint: .top,
@@ -32,10 +34,24 @@ struct Tile<Content: View>: View {
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        tint.opacity(0.07),
+                                        tint.opacity(0.015),
+                                        Color.clear
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
                             .strokeBorder(
                                 LinearGradient(
                                     colors: [
-                                        Color.white.opacity(0.50),
+                                        Color.white.opacity(0.48),
                                         Color.white.opacity(0.12),
                                         Color.primary.opacity(0.05)
                                     ],
@@ -45,9 +61,38 @@ struct Tile<Content: View>: View {
                                 lineWidth: 0.8
                             )
                     }
+                    .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
             }
     }
 }
+
+/// Soft vertical wash behind the glass cards. Kept very light so the
+/// popover's own material remains the dominant surface in the live app.
+struct AmbientBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Theme.cpu.opacity(0.055),
+                    Color.clear,
+                    Theme.memory.opacity(0.035)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            LinearGradient(
+                colors: [
+                    Color.white.opacity(0.10),
+                    Color.clear
+                ],
+                startPoint: .top,
+                endPoint: .center
+            )
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 
 struct Sparkline: View {
     var values: [Double]
@@ -55,11 +100,21 @@ struct Sparkline: View {
     var range: ClosedRange<Double>? = nil
     var lineWidth: CGFloat = 1.5
     var filled: Bool = true
+    var grid: Bool = false
+    var endpoint: Bool = false
 
     var body: some View {
         GeometryReader { geometry in
             let points = makePoints(in: geometry.size)
             ZStack {
+                if grid {
+                    ForEach(1..<4) { line in
+                        Rectangle()
+                            .fill(Color.primary.opacity(0.055))
+                            .frame(height: 0.5)
+                            .offset(y: geometry.size.height * CGFloat(line) / 4 - geometry.size.height / 2)
+                    }
+                }
                 if filled, points.count > 1 {
                     areaPath(points, size: geometry.size)
                         .fill(
@@ -80,6 +135,16 @@ struct Sparkline: View {
                                 lineJoin: .round
                             )
                         )
+                }
+                if endpoint, let last = points.last {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 4.5, height: 4.5)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(Color.white.opacity(0.75), lineWidth: 1)
+                        }
+                        .position(last)
                 }
             }
         }
@@ -135,12 +200,24 @@ struct DualSparkline: View {
     var up: [Double]
     var downColor: Color
     var upColor: Color
+    var endpoints: Bool = true
 
     var body: some View {
         let maximum = max(down.max() ?? 0, up.max() ?? 0, 1)
         ZStack {
-            Sparkline(values: down, color: downColor, range: 0...maximum)
-            Sparkline(values: up, color: upColor, range: 0...maximum, filled: false)
+            Sparkline(
+                values: down,
+                color: downColor,
+                range: 0...maximum,
+                endpoint: endpoints
+            )
+            Sparkline(
+                values: up,
+                color: upColor,
+                range: 0...maximum,
+                filled: false,
+                endpoint: endpoints
+            )
         }
     }
 }
@@ -303,6 +380,10 @@ struct ProcessRow: View {
         ProcessIconCache.shared.icon(for: sample.pid)
     }
 
+    private var monogram: String {
+        sample.name.first.map { String($0).uppercased() } ?? "•"
+    }
+
     var body: some View {
         HStack(spacing: 7) {
             Group {
@@ -312,9 +393,17 @@ struct ProcessRow: View {
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fit)
                 } else {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.tertiary)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                            .fill(Color.primary.opacity(0.075))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+                            }
+                        Text(monogram)
+                            .font(.system(size: 8, weight: .bold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .frame(width: 15, height: 15)
@@ -322,22 +411,26 @@ struct ProcessRow: View {
             Text(sample.name)
                 .font(.system(size: 10.5, weight: .medium))
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(.tail)
 
             Spacer(minLength: 4)
+
+            ZStack(alignment: .leading) {
+                Capsule(style: .continuous)
+                    .fill(Color.primary.opacity(0.07))
+                Capsule(style: .continuous)
+                    .fill(tint.opacity(0.70))
+                    .frame(width: max(3.5, 26 * CGFloat(min(1, max(0, fraction)))))
+            }
+            .frame(width: 26, height: 3.5)
+            .help("Relative to the busiest process")
 
             Text(value)
                 .font(.system(size: 10.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
+                .frame(width: 46, alignment: .trailing)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 4)
         .frame(height: 20)
-        .background(alignment: .leading) {
-            GeometryReader { geometry in
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(tint.opacity(0.10))
-                    .frame(width: max(0, geometry.size.width * CGFloat(min(1, max(0, fraction)))))
-            }
-        }
     }
 }

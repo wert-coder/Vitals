@@ -181,6 +181,7 @@ double vitals_temp_value(int index) {
 
 #define VITALS_SMC_KERNEL_INDEX 2
 #define VITALS_SMC_READ_BYTES 5
+#define VITALS_SMC_READ_INDEX 8
 #define VITALS_SMC_READ_KEYINFO 9
 
 typedef struct {
@@ -378,7 +379,121 @@ double vitals_fan_rpm(int index) {
     return rpm;
 }
 
+/* ------------------------------------------------------------------ */
+/* Apple Silicon temperature sensors via SMC                          */
+/*                                                                     */
+/* On M-series chips the AppleSMC temperature keys are the real die
+   readings (Tp and Te keys for CPU clusters, Tg keys for GPU, TCM keys
+   for the SoC hotspot). Key names vary by generation, so enumerate once
+   and cache the matching keys instead of relying on a fixed list. */
+/* ------------------------------------------------------------------ */
+
+#define VITALS_SMC_MAX_TEMP_KEYS 96
+
+static char g_smc_cpu_keys[VITALS_SMC_MAX_TEMP_KEYS][5];
+static int g_smc_cpu_key_count = -1;
+static char g_smc_gpu_keys[VITALS_SMC_MAX_TEMP_KEYS][5];
+static int g_smc_gpu_key_count = -1;
+static char g_smc_soc_keys[8][5];
+static int g_smc_soc_key_count = -1;
+
+static int smc_key_is_cpu_temp(const char *key) {
+    return strncmp(key, "Tp", 2) == 0 || strncmp(key, "Te", 2) == 0;
+}
+
+static int smc_key_is_gpu_temp(const char *key) {
+    return strncmp(key, "Tg", 2) == 0;
+}
+
+static int smc_key_is_soc_temp(const char *key) {
+    return strcmp(key, "TCMz") == 0 || strcmp(key, "TCMb") == 0;
+}
+
+static int smc_enumerate_temperature_keys(
+    char keys[][5],
+    int max_keys,
+    int (*accept)(const char *key)
+) {
+    VitalsSMCValue count_value;
+    if (!smc_read("#KEY", &count_value) || !smc_open()) {
+        return 0;
+    }
+
+    double decoded = smc_decode(&count_value);
+    if (!isfinite(decoded) || decoded <= 0 || decoded > 10000) {
+        return 0;
+    }
+    unsigned int total = (unsigned int)decoded;
+    int found = 0;
+
+    for (unsigned int index = 0; index < total && found < max_keys; index++) {
+        VitalsSMCKeyData input;
+        VitalsSMCKeyData output;
+        size_t output_size = sizeof(output);
+
+        memset(&input, 0, sizeof(input));
+        memset(&output, 0, sizeof(output));
+        input.data8 = VITALS_SMC_READ_INDEX;
+        input.data32 = index;
+
+        kern_return_t result = IOConnectCallStructMethod(
+            g_smc_connection, VITALS_SMC_KERNEL_INDEX,
+            &input, sizeof(input), &output, &output_size);
+        if (result != KERN_SUCCESS) {
+            continue;
+        }
+
+        char key[5] = {
+            (char)((output.key >> 24) & 0xff),
+            (char)((output.key >> 16) & 0xff),
+            (char)((output.key >> 8) & 0xff),
+            (char)(output.key & 0xff),
+            '\0'
+        };
+        if (accept(key)) {
+            memcpy(keys[found], key, 5);
+            found++;
+        }
+    }
+    return found;
+}
+
+static double smc_max_temperature(char keys[][5], int count) {
+    double best = NAN;
+    for (int i = 0; i < count; i++) {
+        VitalsSMCValue value;
+        if (!smc_read(keys[i], &value)) {
+            continue;
+        }
+        if (strncmp(value.dataType, "flt ", 4) != 0) {
+            continue;
+        }
+        double temperature = smc_decode(&value);
+        if (!isfinite(temperature) || temperature < 15.0 || temperature > 130.0) {
+            continue;
+        }
+        /* 40.0 is used as a placeholder by some inactive sensors. */
+        if (fabs(temperature - 40.0) < 0.001) {
+            continue;
+        }
+        if (isnan(best) || temperature > best) {
+            best = temperature;
+        }
+    }
+    return best;
+}
+
 double vitals_smc_cpu_temp(void) {
+    if (g_smc_cpu_key_count < 0) {
+        g_smc_cpu_key_count = smc_enumerate_temperature_keys(
+            g_smc_cpu_keys, VITALS_SMC_MAX_TEMP_KEYS, smc_key_is_cpu_temp);
+    }
+    double temperature = smc_max_temperature(g_smc_cpu_keys, g_smc_cpu_key_count);
+    if (isfinite(temperature)) {
+        return temperature;
+    }
+
+    /* Classic Intel keys, used only when no Apple Silicon keys exist. */
     static const char *keys[] = {
         "Tp09", "Tp0T", "Tp0P", "Tp0D", "Te05", "TC0P", "TC0D"
     };
@@ -387,10 +502,26 @@ double vitals_smc_cpu_temp(void) {
         if (!smc_read(keys[i], &value)) {
             continue;
         }
-        double temperature = smc_decode(&value);
-        if (isfinite(temperature) && temperature > 5.0 && temperature < 150.0) {
-            return temperature;
+        double fallback = smc_decode(&value);
+        if (isfinite(fallback) && fallback > 5.0 && fallback < 150.0) {
+            return fallback;
         }
     }
     return NAN;
+}
+
+double vitals_smc_gpu_temp(void) {
+    if (g_smc_gpu_key_count < 0) {
+        g_smc_gpu_key_count = smc_enumerate_temperature_keys(
+            g_smc_gpu_keys, VITALS_SMC_MAX_TEMP_KEYS, smc_key_is_gpu_temp);
+    }
+    return smc_max_temperature(g_smc_gpu_keys, g_smc_gpu_key_count);
+}
+
+double vitals_smc_soc_temp(void) {
+    if (g_smc_soc_key_count < 0) {
+        g_smc_soc_key_count = smc_enumerate_temperature_keys(
+            g_smc_soc_keys, 8, smc_key_is_soc_temp);
+    }
+    return smc_max_temperature(g_smc_soc_keys, g_smc_soc_key_count);
 }

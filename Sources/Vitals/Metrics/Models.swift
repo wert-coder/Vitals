@@ -167,6 +167,5 @@ struct MetricsHistory {
 struct MetricsState {
     var snapshot = MetricsSnapshot()
     var history = MetricsHistory()
-    var chipName: String = "Mac"
     var uptime: TimeInterval = 0
 }

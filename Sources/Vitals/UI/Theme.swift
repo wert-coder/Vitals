@@ -17,5 +17,5 @@ enum Theme {
     static let netDown = Color(nsColor: .systemGreen)
     static let netUp = Color(nsColor: .systemIndigo)
     static let wired = Color(nsColor: .systemOrange)
-    static let compressed = Color(nsColor: .systemPurple)
+    static let compressed = Color(nsColor: .systemIndigo)
 }
