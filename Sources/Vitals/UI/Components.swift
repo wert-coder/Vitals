@@ -52,13 +52,13 @@ struct GlassSurface: ViewModifier {
                 /* Clear glass keeps the cards airy and lets the backdrop glow
                    show through; small controls stay regular for contrast. */
                 content.glassEffect(
-                    .clear.tint(tint?.opacity(0.10)),
+                    .clear.tint(tint?.opacity(0.04)),
                     in: shape
                 )
             } else {
                 content.glassEffect(
                     .regular
-                        .tint(tint?.opacity(0.16))
+                        .tint(tint?.opacity(0.08))
                         .interactive(interactive),
                     in: shape
                 )
@@ -78,11 +78,11 @@ struct GlassSurface: ViewModifier {
                             )
                         )
                         if let tint {
-                            shape.fill(tint.opacity(dark ? 0.12 : 0.08))
+                            shape.fill(tint.opacity(dark ? 0.06 : 0.04))
                         }
                         shape.fill(
                             LinearGradient(
-                                colors: [Color.white.opacity(dark ? 0.16 : 0.46), .clear],
+                                colors: [Color.white.opacity(dark ? 0.10 : 0.34), .clear],
                                 startPoint: .top,
                                 endPoint: UnitPoint(x: 0.5, y: 0.42)
                             )
@@ -97,10 +97,10 @@ struct GlassSurface: ViewModifier {
                     }
                     .clipShape(shape)
                     .shadow(
-                        color: Color.black.opacity(dark ? 0.34 : 0.09),
-                        radius: 9,
+                        color: Color.black.opacity(dark ? 0.26 : 0.06),
+                        radius: 8,
                         x: 0,
-                        y: 4
+                        y: 3
                     )
                 }
                 .overlay {
@@ -160,7 +160,7 @@ struct Sparkline: View {
                     areaPath(points, size: geometry.size)
                         .fill(
                             LinearGradient(
-                                colors: [color.opacity(0.20), color.opacity(0.01)],
+                                colors: [color.opacity(0.12), color.opacity(0.01)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -393,7 +393,7 @@ struct MemoryBar: View {
                 segment(app / total, color: Theme.memory, width: geometry.size.width)
                 segment(wired / total, color: Theme.wired, width: geometry.size.width)
                 segment(compressed / total, color: Theme.compressed, width: geometry.size.width)
-                segment(cached / total, color: Color(nsColor: .systemGray).opacity(0.55), width: geometry.size.width)
+                segment(cached / total, color: Theme.cached.opacity(0.7), width: geometry.size.width)
                 segment(free / total, color: .clear, width: geometry.size.width)
             }
             .background(Theme.track)
@@ -413,9 +413,9 @@ struct PressureBadge: View {
 
     private var color: Color {
         switch pressure {
-        case .normal: return Color(nsColor: .systemGreen)
-        case .warning: return Color(nsColor: .systemOrange)
-        case .critical: return Color(nsColor: .systemRed)
+        case .normal: return Theme.ok
+        case .warning: return Theme.warning
+        case .critical: return Theme.critical
         }
     }
 
@@ -426,7 +426,7 @@ struct PressureBadge: View {
                 .frame(width: 5, height: 5)
             Text(pressure.label)
                 .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(color)
+                .foregroundStyle(pressure == .normal ? Color.secondary : color)
         }
     }
 }
@@ -502,7 +502,7 @@ struct ProcessRow: View {
                 Capsule(style: .continuous)
                     .fill(Theme.track)
                 Capsule(style: .continuous)
-                    .fill(tint.opacity(0.65))
+                    .fill(tint.opacity(0.55))
                     .frame(width: max(3.5, 28 * CGFloat(min(1, max(0, fraction)))))
             }
             .frame(width: 28, height: 4)

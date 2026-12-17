@@ -22,14 +22,14 @@ struct HeartbeatIcon: View {
             RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
                 .fill(
                     LinearGradient(
-                        colors: [Theme.cpu, Theme.memory],
+                        colors: [Theme.brandTop, Theme.brandBottom],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.6)
+                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.6)
                 }
 
             if reduceMotion {

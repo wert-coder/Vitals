@@ -130,7 +130,7 @@ struct SettingsView: View {
                 if let warning {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.system(size: 9))
-                        .foregroundStyle(Color(nsColor: .systemOrange))
+                        .foregroundStyle(Theme.warning)
                         .help(warning)
                 }
             }

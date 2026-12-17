@@ -79,7 +79,7 @@ struct PopoverView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "cpu")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.cpu)
+                        .foregroundStyle(.secondary)
                         .frame(width: 13)
                     Text("CPU")
                         .font(.system(size: 11, weight: .medium))
@@ -120,7 +120,7 @@ struct PopoverView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "memorychip")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.memory)
+                        .foregroundStyle(.secondary)
                         .frame(width: 13)
                     Text("Memory")
                         .font(.system(size: 11, weight: .medium))
@@ -159,7 +159,7 @@ struct PopoverView: View {
                     legend("App", Theme.memory, memory.app)
                     legend("Wired", Theme.wired, memory.wired)
                     legend("Comp", Theme.compressed, memory.compressed)
-                    legend("Cache", Color(nsColor: .systemGray), memory.cached)
+                    legend("Cache", Theme.cached, memory.cached)
                 }
             }
         }
@@ -188,7 +188,7 @@ struct PopoverView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "thermometer.medium")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.temperature)
+                        .foregroundStyle(.secondary)
                         .frame(width: 13)
                     Text("Temperature")
                         .font(.system(size: 11, weight: .medium))
@@ -261,8 +261,8 @@ struct PopoverView: View {
 
     private func temperatureColor(_ celsius: Double?) -> Color {
         guard let celsius else { return .secondary }
-        if celsius >= 95 { return Color(nsColor: .systemRed) }
-        if celsius >= 80 { return Color(nsColor: .systemOrange) }
+        if celsius >= 95 { return Theme.critical }
+        if celsius >= 80 { return Theme.warning }
         return .primary
     }
 
@@ -278,10 +278,10 @@ struct PopoverView: View {
 
     private func thermalStateColor(_ state: ProcessInfo.ThermalState) -> Color {
         switch state {
-        case .nominal: return Color(nsColor: .systemGreen)
-        case .fair: return Color(nsColor: .systemOrange)
-        case .serious: return Color(nsColor: .systemOrange)
-        case .critical: return Color(nsColor: .systemRed)
+        case .nominal: return Theme.ok
+        case .fair: return Theme.warning
+        case .serious: return Theme.warning
+        case .critical: return Theme.critical
         @unknown default: return .secondary
         }
     }
@@ -294,7 +294,7 @@ struct PopoverView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "network")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.netDown)
+                        .foregroundStyle(.secondary)
                         .frame(width: 13)
                     Text("Network")
                         .font(.system(size: 11, weight: .medium))
@@ -428,7 +428,7 @@ struct PopoverView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "list.bullet")
                         .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(processMode == .cpu ? Theme.cpu : Theme.memory)
+                        .foregroundStyle(.secondary)
                         .frame(width: 13)
                     Text("Top Processes")
                         .font(.system(size: 11, weight: .medium))

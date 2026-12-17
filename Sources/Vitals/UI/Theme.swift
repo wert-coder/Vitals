@@ -14,20 +14,63 @@ enum Theme {
     static let panelRadius: CGFloat = 20
     static let gap: CGFloat = 7
 
-    static let cpu = Color(nsColor: .systemBlue)
-    static let memory = Color(nsColor: .systemTeal)
-    static let temperature = Color(nsColor: .systemOrange)
-    static let netDown = Color(nsColor: .systemGreen)
-    static let netUp = Color(nsColor: .systemIndigo)
-    static let wired = Color(nsColor: .systemOrange)
-    static let compressed = Color(nsColor: .systemIndigo)
+    /* A muted, graphite-and-steel palette. The colours stay distinguishable
+       at a glance but never compete with the readings. */
+    static let cpu = dynamic(
+        light: NSColor(srgbRed: 0.32, green: 0.44, blue: 0.56, alpha: 1),
+        dark: NSColor(srgbRed: 0.56, green: 0.69, blue: 0.79, alpha: 1)
+    )
+    static let memory = dynamic(
+        light: NSColor(srgbRed: 0.36, green: 0.50, blue: 0.48, alpha: 1),
+        dark: NSColor(srgbRed: 0.57, green: 0.70, blue: 0.68, alpha: 1)
+    )
+    static let netDown = dynamic(
+        light: NSColor(srgbRed: 0.36, green: 0.50, blue: 0.38, alpha: 1),
+        dark: NSColor(srgbRed: 0.58, green: 0.72, blue: 0.60, alpha: 1)
+    )
+    static let netUp = dynamic(
+        light: NSColor(srgbRed: 0.41, green: 0.45, blue: 0.54, alpha: 1),
+        dark: NSColor(srgbRed: 0.63, green: 0.67, blue: 0.75, alpha: 1)
+    )
+    static let wired = dynamic(
+        light: NSColor(srgbRed: 0.55, green: 0.50, blue: 0.43, alpha: 1),
+        dark: NSColor(srgbRed: 0.70, green: 0.65, blue: 0.57, alpha: 1)
+    )
+    static let compressed = dynamic(
+        light: NSColor(srgbRed: 0.48, green: 0.46, blue: 0.52, alpha: 1),
+        dark: NSColor(srgbRed: 0.66, green: 0.64, blue: 0.70, alpha: 1)
+    )
+    static let cached = dynamic(
+        light: NSColor(white: 0.70, alpha: 1),
+        dark: NSColor(white: 0.42, alpha: 1)
+    )
+    static let ok = dynamic(
+        light: NSColor(srgbRed: 0.36, green: 0.53, blue: 0.40, alpha: 1),
+        dark: NSColor(srgbRed: 0.58, green: 0.74, blue: 0.62, alpha: 1)
+    )
+    static let warning = dynamic(
+        light: NSColor(srgbRed: 0.68, green: 0.48, blue: 0.22, alpha: 1),
+        dark: NSColor(srgbRed: 0.83, green: 0.64, blue: 0.38, alpha: 1)
+    )
+    static let critical = dynamic(
+        light: NSColor(srgbRed: 0.68, green: 0.33, blue: 0.30, alpha: 1),
+        dark: NSColor(srgbRed: 0.85, green: 0.56, blue: 0.52, alpha: 1)
+    )
 
-    /* The panel is a soft, lightly tinted surface. The colour is deliberately
-       restrained: it gives the glass something to refract without competing
-       with the data. */
+    /* The brand tile is graphite so the ECG reads as a tool, not a gradient. */
+    static let brandTop = dynamic(
+        light: NSColor(white: 0.24, alpha: 1),
+        dark: NSColor(white: 0.32, alpha: 1)
+    )
+    static let brandBottom = dynamic(
+        light: NSColor(white: 0.12, alpha: 1),
+        dark: NSColor(white: 0.20, alpha: 1)
+    )
+
+    /* A neutral panel with a faint cool cast; the glass does the rest. */
     static let backdrop = dynamic(
-        light: NSColor(srgbRed: 0.955, green: 0.965, blue: 0.982, alpha: 1),
-        dark: NSColor(srgbRed: 0.067, green: 0.073, blue: 0.086, alpha: 1)
+        light: NSColor(srgbRed: 0.960, green: 0.963, blue: 0.968, alpha: 1),
+        dark: NSColor(srgbRed: 0.105, green: 0.108, blue: 0.114, alpha: 1)
     )
 
     static let track = dynamic(
@@ -82,31 +125,19 @@ struct AppBackdrop: View {
         ZStack {
             Theme.backdrop
 
+            /* One restrained cool glow gives the glass some depth without
+               turning the panel into a rainbow. */
             RadialGradient(
-                colors: [Theme.cpu.opacity(dark ? 0.30 : 0.21), .clear],
+                colors: [Theme.cpu.opacity(dark ? 0.11 : 0.07), .clear],
                 center: .topLeading,
                 startRadius: 0,
-                endRadius: 360
-            )
-
-            RadialGradient(
-                colors: [Theme.memory.opacity(dark ? 0.24 : 0.16), .clear],
-                center: UnitPoint(x: 0.92, y: 0.24),
-                startRadius: 0,
-                endRadius: 320
-            )
-
-            RadialGradient(
-                colors: [Theme.temperature.opacity(dark ? 0.14 : 0.09), .clear],
-                center: UnitPoint(x: 0.08, y: 0.96),
-                startRadius: 0,
-                endRadius: 280
+                endRadius: 380
             )
 
             LinearGradient(
-                colors: [Color.white.opacity(dark ? 0.06 : 0.24), .clear],
+                colors: [Color.white.opacity(dark ? 0.035 : 0.16), .clear],
                 startPoint: .top,
-                endPoint: UnitPoint(x: 0.5, y: 0.45)
+                endPoint: UnitPoint(x: 0.5, y: 0.42)
             )
         }
         .ignoresSafeArea()
