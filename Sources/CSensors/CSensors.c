@@ -27,7 +27,10 @@ typedef double (*VitalsGetFloatFn)(VitalsHIDEvent, int32_t);
 #define VITALS_EVENT_TYPE_TEMPERATURE 15
 #define VITALS_TEMPERATURE_FIELD (VITALS_EVENT_TYPE_TEMPERATURE << 16)
 
+/* Accepted services are stored next to their names: the raw IOHID service
+   list contains sensors that are filtered out, so indices are not aligned. */
 static char g_temp_names[VITALS_MAX_SENSORS][64];
+static VitalsHIDService g_temp_services[VITALS_MAX_SENSORS];
 static int g_temp_count = 0;
 static int g_temp_loaded = 0;
 static VitalsHIDClient g_hid_client = NULL;
@@ -136,6 +139,7 @@ static void load_temperature_sensors(void) {
             continue;
         }
 
+        g_temp_services[g_temp_count] = service;
         strncpy(g_temp_names[g_temp_count], name, sizeof(g_temp_names[0]) - 1);
         g_temp_names[g_temp_count][sizeof(g_temp_names[0]) - 1] = '\0';
         g_temp_count++;
@@ -160,7 +164,7 @@ double vitals_temp_value(int index) {
         return NAN;
     }
 
-    VitalsHIDService service = CFArrayGetValueAtIndex(g_hid_services, index);
+    VitalsHIDService service = g_temp_services[index];
     if (service == NULL) {
         return NAN;
     }
