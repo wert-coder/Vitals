@@ -29,8 +29,9 @@ final class ProcessSampler {
         var samples: [ProcessSample] = []
         samples.reserveCapacity(Int(count))
 
+        let ownPID = getpid()
         for pid in pids.prefix(Int(count)) {
-            guard pid > 0 else { continue }
+            guard pid > 0, pid != ownPID else { continue }
 
             var usage = rusage_info_v4()
             let result = withUnsafeMutablePointer(to: &usage) { pointer in
