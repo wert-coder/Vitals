@@ -13,39 +13,25 @@ struct SettingsView: View {
 
             settingsCard("Menu bar") {
                 settingRow("Display") {
-                    Picker(
-                        "",
-                        selection: Binding(
-                            get: { settings.menuBarDisplay },
-                            set: { settings.menuBarDisplay = $0 }
-                        )
-                    ) {
-                        ForEach(MenuBarDisplay.allCases) { display in
-                            Text(display.title).tag(display)
-                        }
-                    }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .frame(width: 196)
+                    GlassPicker(
+                        options: MenuBarDisplay.allCases.map {
+                            SegmentOption(value: $0, title: $0.title)
+                        },
+                        selection: settings.menuBarDisplay,
+                        onSelect: { settings.menuBarDisplay = $0 }
+                    )
                 }
 
                 rowDivider
 
                 settingRow("Temperature") {
-                    Picker(
-                        "",
-                        selection: Binding(
-                            get: { settings.tempUnit },
-                            set: { settings.tempUnit = $0 }
-                        )
-                    ) {
-                        ForEach(TempUnit.allCases) { unit in
-                            Text(unit.title).tag(unit)
-                        }
-                    }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .frame(width: 196)
+                    GlassPicker(
+                        options: TempUnit.allCases.map {
+                            SegmentOption(value: $0, title: $0.title)
+                        },
+                        selection: settings.tempUnit,
+                        onSelect: { settings.tempUnit = $0 }
+                    )
                 }
 
                 rowDivider
@@ -61,20 +47,15 @@ struct SettingsView: View {
 
             settingsCard("System") {
                 settingRow("Refresh rate") {
-                    Picker(
-                        "",
-                        selection: Binding(
-                            get: { settings.refreshInterval },
-                            set: { settings.refreshInterval = $0 }
-                        )
-                    ) {
-                        Text("1 second").tag(1.0)
-                        Text("2 seconds").tag(2.0)
-                        Text("5 seconds").tag(5.0)
-                    }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .frame(width: 196)
+                    GlassPicker(
+                        options: [
+                            SegmentOption(value: 1.0, title: "1 second"),
+                            SegmentOption(value: 2.0, title: "2 seconds"),
+                            SegmentOption(value: 5.0, title: "5 seconds")
+                        ],
+                        selection: settings.refreshInterval,
+                        onSelect: { settings.refreshInterval = $0 }
+                    )
                 }
 
                 rowDivider
@@ -105,7 +86,7 @@ struct SettingsView: View {
         }
         .padding(18)
         .frame(width: 420, height: 356)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(AppBackdrop())
     }
 
     private var header: some View {
@@ -127,14 +108,7 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background {
-                    Capsule(style: .continuous)
-                        .fill(Theme.card)
-                        .overlay {
-                            Capsule(style: .continuous)
-                                .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
-                        }
-                }
+                .glassSurface(cornerRadius: 999)
         }
     }
 
@@ -153,14 +127,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 5)
-            .background {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Theme.card)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Theme.cardBorder, lineWidth: 0.7)
-            }
+            .glassSurface(cornerRadius: 14)
         }
     }
 

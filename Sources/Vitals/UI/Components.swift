@@ -3,10 +3,107 @@ import SwiftUI
 
 /* MARK: - Surfaces */
 
+private struct SnapshotKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Snapshots and offscreen renders use a hand-drawn glass approximation
+    /// because the system glass material is not captured by `cacheDisplay`.
+    var isSnapshot: Bool {
+        get { self[SnapshotKey.self] }
+        set { self[SnapshotKey.self] = newValue }
+    }
+}
+
+extension View {
+    func glassSurface(
+        cornerRadius: CGFloat,
+        tint: Color? = nil,
+        interactive: Bool = false
+    ) -> some View {
+        modifier(GlassSurface(cornerRadius: cornerRadius, tint: tint, interactive: interactive))
+    }
+}
+
+/// Native Liquid Glass on macOS 26, with a matching translucent fallback for
+/// older releases and for offscreen snapshots.
+struct GlassSurface: ViewModifier {
+    var cornerRadius: CGFloat
+    var tint: Color?
+    var interactive: Bool
+
+    @Environment(\.isSnapshot) private var isSnapshot
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *), !isSnapshot {
+            content.glassEffect(
+                .regular
+                    .tint(tint?.opacity(0.18))
+                    .interactive(interactive),
+                in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            )
+        } else {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            let dark = scheme == .dark
+
+            content
+                .background {
+                    ZStack {
+                        shape.fill(
+                            LinearGradient(
+                                colors: [Theme.glassFillTop, Theme.glassFillBottom],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        if let tint {
+                            shape.fill(tint.opacity(dark ? 0.12 : 0.08))
+                        }
+                        shape.fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(dark ? 0.16 : 0.46), .clear],
+                                startPoint: .top,
+                                endPoint: UnitPoint(x: 0.5, y: 0.42)
+                            )
+                        )
+                        shape.fill(
+                            LinearGradient(
+                                colors: [.clear, Color.black.opacity(dark ? 0.16 : 0.04)],
+                                startPoint: UnitPoint(x: 0.5, y: 0.62),
+                                endPoint: .bottom
+                            )
+                        )
+                    }
+                    .clipShape(shape)
+                    .shadow(
+                        color: Color.black.opacity(dark ? 0.34 : 0.09),
+                        radius: 9,
+                        x: 0,
+                        y: 4
+                    )
+                }
+                .overlay {
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [Theme.glassBorderTop, Theme.glassBorderBottom],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.8
+                    )
+                }
+        }
+    }
+}
+
 struct Tile<Content: View>: View {
     private let content: Content
+    private let tint: Color?
 
-    init(@ViewBuilder content: () -> Content) {
+    init(tint: Color? = nil, @ViewBuilder content: () -> Content) {
+        self.tint = tint
         self.content = content()
     }
 
@@ -15,14 +112,7 @@ struct Tile<Content: View>: View {
             .padding(.horizontal, Theme.tilePadding)
             .padding(.vertical, 11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
-                    .fill(Theme.card)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
-                    .strokeBorder(Theme.cardBorder, lineWidth: 0.7)
-            }
+            .glassSurface(cornerRadius: Theme.tileRadius, tint: tint)
     }
 }
 
@@ -51,7 +141,7 @@ struct Sparkline: View {
                     areaPath(points, size: geometry.size)
                         .fill(
                             LinearGradient(
-                                colors: [color.opacity(0.18), color.opacity(0.01)],
+                                colors: [color.opacity(0.20), color.opacity(0.01)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -186,9 +276,19 @@ struct SegmentedControl<Value: Hashable>: View {
                                     .fill(Theme.controlSelected)
                                     .overlay {
                                         Capsule(style: .continuous)
-                                            .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
+                                            .strokeBorder(
+                                                LinearGradient(
+                                                    colors: [
+                                                        Theme.glassBorderTop,
+                                                        Theme.glassBorderBottom
+                                                    ],
+                                                    startPoint: .top,
+                                                    endPoint: .bottom
+                                                ),
+                                                lineWidth: 0.6
+                                            )
                                     }
-                                    .shadow(color: Color.black.opacity(0.08), radius: 1, x: 0, y: 0.5)
+                                    .shadow(color: Color.black.opacity(0.12), radius: 2, x: 0, y: 1)
                             }
                         }
                         .contentShape(Capsule())
@@ -197,10 +297,41 @@ struct SegmentedControl<Value: Hashable>: View {
             }
         }
         .padding(2)
-        .background {
-            Capsule(style: .continuous)
-                .fill(Theme.controlFill)
+        .glassSurface(cornerRadius: 999)
+    }
+}
+
+struct GlassPicker<Value: Hashable>: View {
+    let options: [SegmentOption<Value>]
+    let selection: Value
+    let onSelect: (Value) -> Void
+    var width: CGFloat = 196
+
+    private var selectedTitle: String {
+        options.first { $0.value == selection }?.title ?? ""
+    }
+
+    var body: some View {
+        Menu {
+            ForEach(options) { option in
+                Button(option.title) {
+                    onSelect(option.value)
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(selectedTitle)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+            }
+            .padding(.horizontal, 9)
+            .frame(width: width, height: 24, alignment: .leading)
         }
+        .menuStyle(.borderlessButton)
+        .frame(width: width, height: 24)
+        .glassSurface(cornerRadius: 8, interactive: true)
+        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
@@ -210,14 +341,9 @@ struct IconButtonStyle: ButtonStyle {
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(.secondary)
             .frame(width: 26, height: 26)
-            .background {
-                Circle()
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0.05))
-                    .overlay {
-                        Circle()
-                            .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
-                    }
-            }
+            .glassSurface(cornerRadius: 13, interactive: true)
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .contentShape(Circle())
     }
 }
@@ -326,7 +452,7 @@ struct ProcessRow: View {
                             .fill(Color.primary.opacity(0.075))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                                    .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
+                                    .strokeBorder(Theme.divider, lineWidth: 0.5)
                             }
                         Text(monogram)
                             .font(.system(size: 8, weight: .bold, design: .rounded))

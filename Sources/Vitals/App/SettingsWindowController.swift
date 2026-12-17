@@ -33,7 +33,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         settings.objectWillChange
             .sink { [weak self] _ in
                 DispatchQueue.main.async {
-                    self?.refresh()
+                    guard let self, self.window?.isVisible == true else { return }
+                    self.refresh()
                 }
             }
             .store(in: &cancellables)
@@ -41,6 +42,11 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func showWindow(_ sender: Any?) {
+        refresh()
+        super.showWindow(sender)
     }
 
     private func refresh() {

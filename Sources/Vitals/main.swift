@@ -14,6 +14,11 @@ if let renderIndex = arguments.firstIndex(of: "--render"), arguments.count > ren
     exit(0)
 }
 
+guard SingleInstance.acquire() else {
+    SingleInstance.notifyExisting()
+    exit(0)
+}
+
 let application = NSApplication.shared
 let delegate = AppDelegate()
 application.delegate = delegate

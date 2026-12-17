@@ -224,8 +224,9 @@ private func drawTrace(in context: inout GraphicsContext, size: CGSize, phase: D
 }
 
 /// One heartbeat, normalised to a 0...1 box. Flat baseline, P bump, QRS
-/// spike, T bump, then baseline again.
-private enum ECG {
+/// spike, T bump, then baseline again. Shared by the popover tile and the
+/// menu bar readout.
+enum ECG {
     static let points: [CGPoint] = [
         CGPoint(x: 0.00, y: 0.62),
         CGPoint(x: 0.08, y: 0.62),

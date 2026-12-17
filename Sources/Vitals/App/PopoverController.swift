@@ -48,14 +48,16 @@ final class PopoverController: NSObject, NSPopoverDelegate {
 
         store.$state
             .sink { [weak self] _ in
-                self?.refresh()
+                guard let self, self.popover.isShown else { return }
+                self.refresh()
             }
             .store(in: &cancellables)
 
         settings.objectWillChange
             .sink { [weak self] _ in
                 DispatchQueue.main.async {
-                    self?.refresh()
+                    guard let self, self.popover.isShown else { return }
+                    self.refresh()
                 }
             }
             .store(in: &cancellables)
@@ -81,11 +83,8 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         )
     }
 
-    func toggle(relativeTo button: NSStatusBarButton?) {
-        if popover.isShown {
-            popover.performClose(nil)
-            return
-        }
+    func show(relativeTo button: NSStatusBarButton?) {
+        guard !popover.isShown else { return }
 
         /* Clicking the status item while open makes the transient popover close
            first; don't immediately reopen it on the same click. */
@@ -94,9 +93,18 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         }
 
         guard let button else { return }
+        refresh()
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    func toggle(relativeTo button: NSStatusBarButton?) {
+        if popover.isShown {
+            popover.performClose(nil)
+            return
+        }
+        show(relativeTo: button)
     }
 
     func close() {

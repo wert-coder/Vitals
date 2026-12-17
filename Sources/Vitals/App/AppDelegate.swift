@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusController: StatusItemController!
     private var popoverController: PopoverController!
     private var settingsWindowController: SettingsWindowController?
+    private var instanceObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusController = StatusItemController(store: engine.store, settings: settings)
@@ -27,6 +28,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusController.onOpenSettings = { [weak self] in
             self?.openSettings()
+        }
+
+        instanceObserver = DistributedNotificationCenter.default().addObserver(
+            forName: SingleInstance.activateNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            NSApp.activate()
+            self.popoverController.show(relativeTo: self.statusController.button)
         }
 
         engine.start()
@@ -72,6 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let instanceObserver {
+            DistributedNotificationCenter.default().removeObserver(instanceObserver)
+        }
         engine.stop()
     }
 

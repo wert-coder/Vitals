@@ -34,7 +34,7 @@ struct PopoverView: View {
         .padding(.top, Theme.topPadding)
         .padding(.bottom, Theme.bottomPadding)
         .frame(width: Theme.width, height: Theme.height, alignment: .top)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(AppBackdrop())
     }
 
     /* MARK: - Header */

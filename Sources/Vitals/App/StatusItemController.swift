@@ -3,6 +3,7 @@ import Combine
 
 final class StatusItemController: NSObject {
     private let statusItem: NSStatusItem
+    private let statusView = StatusBarView(frame: .zero)
     private let store: MetricsStore
     private let settings: SettingsStore
     private var cancellables = Set<AnyCancellable>()
@@ -10,17 +11,12 @@ final class StatusItemController: NSObject {
     var onTogglePopover: (() -> Void)?
     var onOpenSettings: (() -> Void)?
 
-    private static let titleFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-    private static let symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
-    private static let icon = NSImage(systemSymbolName: "waveform.path.ecg", accessibilityDescription: "Vitals")?
-        .withSymbolConfiguration(symbolConfiguration)
-
     var button: NSStatusBarButton? {
         statusItem.button
     }
 
     init(store: MetricsStore, settings: SettingsStore) {
-        self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        self.statusItem = NSStatusBar.system.statusItem(withLength: 52)
         self.store = store
         self.settings = settings
         super.init()
@@ -33,28 +29,24 @@ final class StatusItemController: NSObject {
     private func configureButton() {
         guard let button = statusItem.button else { return }
 
-        let image = Self.icon?.copy() as? NSImage
-        image?.isTemplate = true
+        /* The heartbeat and the readout are drawn by one custom subview so the
+           ECG can animate independently of the text updates. */
+        button.image = nil
+        button.title = ""
+        button.imagePosition = .noImage
+        statusView.frame = button.bounds
+        statusView.autoresizingMask = [.width, .height]
+        button.addSubview(statusView)
 
-        button.image = image
-        button.imagePosition = .imageLeading
-        button.imageHugsTitle = true
         button.target = self
         button.action = #selector(handleClick)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         button.toolTip = "Vitals — system monitor"
     }
 
-    /// Fixed slot widths sized for the widest possible readout ("100% · 105°"),
-    /// so the menu bar never jitters as digits change.
-    private static func fixedWidth(for sample: String) -> CGFloat {
-        let textWidth = (sample as NSString).size(withAttributes: [.font: titleFont]).width
-        let iconWidth = icon?.size.width ?? 14
-        return ceil(iconWidth + textWidth + 17)
-    }
-
-    private static let cpuOnlyWidth = fixedWidth(for: "100%")
-    private static let cpuAndTempWidth = fixedWidth(for: "100% · 105°")
+    private static let iconOnlyWidth = StatusBarView.width(for: nil)
+    private static let cpuOnlyWidth = StatusBarView.width(for: "100%")
+    private static let cpuAndTempWidth = StatusBarView.width(for: "100% · 105°")
 
     private func observe() {
         store.$state
@@ -87,34 +79,29 @@ final class StatusItemController: NSObject {
 
         switch settings.menuBarDisplay {
         case .iconOnly:
-            statusItem.length = NSStatusItem.variableLength
-            button.imagePosition = .imageOnly
-            button.attributedTitle = NSAttributedString(string: "")
+            statusItem.length = Self.iconOnlyWidth
+            statusView.setLabel("", showsLabel: false)
+            button.setAccessibilityLabel("Vitals")
 
         case .iconCPU:
             statusItem.length = Self.cpuOnlyWidth
-            button.imagePosition = .imageLeading
-            button.attributedTitle = makeTitle("\(cpu)%")
+            statusView.setLabel("\(cpu)%", showsLabel: true)
+            button.setAccessibilityLabel("Vitals, CPU \(cpu) percent")
 
         case .iconCPUAndTemp:
             statusItem.length = Self.cpuAndTempWidth
-            button.imagePosition = .imageLeading
             if let temperature {
-                button.attributedTitle = makeTitle("\(cpu)% · \(temperature)°")
+                statusView.setLabel("\(cpu)% · \(temperature)°", showsLabel: true)
+                button.setAccessibilityLabel("Vitals, CPU \(cpu) percent, \(temperature) degrees")
             } else {
-                button.attributedTitle = makeTitle("\(cpu)%")
+                statusView.setLabel("\(cpu)%", showsLabel: true)
+                button.setAccessibilityLabel("Vitals, CPU \(cpu) percent")
             }
         }
-    }
 
-    private func makeTitle(_ text: String) -> NSAttributedString {
-        NSAttributedString(
-            string: text,
-            attributes: [
-                .font: Self.titleFont,
-                .foregroundColor: NSColor.labelColor
-            ]
-        )
+        if statusView.frame.size != button.bounds.size {
+            statusView.frame = button.bounds
+        }
     }
 
     @objc private func handleClick() {

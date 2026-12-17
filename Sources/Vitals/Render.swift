@@ -5,6 +5,73 @@ import SwiftUI
 /// (plus a synthetic history so the sparklines are populated) to a PNG.
 enum Render {
     @MainActor
+    private static func statusSnapshot(label: String, to path: String, dark: Bool) {
+        NSApplication.shared.setActivationPolicy(.accessory)
+
+        let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let width = StatusBarView.width(for: label)
+        let height: CGFloat = 26
+        let padding: CGFloat = 10
+        let container = NSView(
+            frame: NSRect(x: 0, y: 0, width: width + padding * 2, height: height + padding * 2)
+        )
+        container.wantsLayer = true
+
+        appearance?.performAsCurrentDrawingAppearance {
+            let gradient = CAGradientLayer()
+            gradient.frame = container.bounds
+            gradient.startPoint = CGPoint(x: 0, y: 0.5)
+            gradient.endPoint = CGPoint(x: 1, y: 0.5)
+            if dark {
+                gradient.colors = [
+                    NSColor(srgbRed: 0.11, green: 0.15, blue: 0.20, alpha: 1).cgColor,
+                    NSColor(srgbRed: 0.08, green: 0.17, blue: 0.17, alpha: 1).cgColor
+                ]
+            } else {
+                gradient.colors = [
+                    NSColor(srgbRed: 0.93, green: 0.96, blue: 0.995, alpha: 1).cgColor,
+                    NSColor(srgbRed: 0.90, green: 0.965, blue: 0.955, alpha: 1).cgColor
+                ]
+            }
+            gradient.cornerRadius = container.bounds.height / 2
+            gradient.masksToBounds = true
+            container.layer?.addSublayer(gradient)
+        }
+
+        let view = StatusBarView(
+            frame: NSRect(x: padding, y: padding, width: width, height: height)
+        )
+        view.setLabel(label, showsLabel: true)
+        container.addSubview(view)
+
+        let window = NSWindow(
+            contentRect: container.frame,
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.appearance = appearance
+        window.contentView = container
+        window.setFrameOrigin(NSPoint(x: -4000, y: -4000))
+        window.orderFrontRegardless()
+        container.layoutSubtreeIfNeeded()
+        container.displayIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        container.layoutSubtreeIfNeeded()
+        container.display()
+
+        if let bitmap = container.bitmapImageRepForCachingDisplay(in: container.bounds) {
+            container.cacheDisplay(in: container.bounds, to: bitmap)
+            if let png = bitmap.representation(using: .png, properties: [:]) {
+                try? png.write(to: URL(fileURLWithPath: path))
+                print("Wrote \(path)")
+            }
+        }
+        window.orderOut(nil)
+    }
+
+    @MainActor
     static func run() {
         let path = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "popover.png"
         let dark = CommandLine.arguments.contains("--dark")
@@ -61,7 +128,8 @@ enum Render {
         }
 
         let popover = popoverView()
-            .background(Color(nsColor: .windowBackgroundColor))
+            .environment(\.isSnapshot, true)
+            .environment(\.colorScheme, dark ? .dark : .light)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
         save(popover, to: path, scale: 2)
@@ -72,13 +140,24 @@ enum Render {
             revision: 0,
             heartbeat: heartbeat
         )
-        .background(Color(nsColor: .windowBackgroundColor))
+        .environment(\.isSnapshot, true)
+        .environment(\.colorScheme, dark ? .dark : .light)
 
         let directory = (path as NSString).deletingLastPathComponent
 
+        let cpuPercent = Int((snapshot.cpu.total * 100).rounded())
+        let tempSuffix = snapshot.thermal.cpuTemp.map {
+            " · \(Int(settings.tempUnit.convert($0).rounded()))°"
+        } ?? ""
+        statusSnapshot(
+            label: "\(cpuPercent)%\(tempSuffix)",
+            to: directory + "/menubar.png",
+            dark: dark
+        )
+
         NSApplication.shared.setActivationPolicy(.accessory)
         hostSnapshot(
-            popoverView().background(Color(nsColor: .windowBackgroundColor)),
+            popoverView().environment(\.isSnapshot, true),
             size: CGSize(width: Theme.width, height: Theme.height),
             dark: dark,
             to: directory + "/popover-hosted.png"
@@ -86,7 +165,7 @@ enum Render {
 
         settings.networkScope = .today
         hostSnapshot(
-            popoverView().background(Color(nsColor: .windowBackgroundColor)),
+            popoverView().environment(\.isSnapshot, true),
             size: CGSize(width: Theme.width, height: Theme.height),
             dark: dark,
             to: directory + "/popover-today-hosted.png"
@@ -104,7 +183,7 @@ enum Render {
                 onSettings: {},
                 onQuit: {}
             )
-            .background(Color(nsColor: .windowBackgroundColor)),
+            .environment(\.isSnapshot, true),
             size: CGSize(width: Theme.width, height: Theme.height),
             dark: dark,
             to: directory + "/popover-memory-hosted.png"
