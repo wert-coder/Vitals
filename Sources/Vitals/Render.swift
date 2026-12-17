@@ -7,6 +7,7 @@ enum Render {
     @MainActor
     static func run() {
         let path = CommandLine.arguments.count > 2 ? CommandLine.arguments[2] : "popover.png"
+        let dark = CommandLine.arguments.contains("--dark")
 
         let cpu = CPUSampler()
         let memory = MemorySampler()
@@ -18,16 +19,19 @@ enum Render {
         _ = cpu.sample()
         _ = network.sample()
         _ = processes.sample()
-        Thread.sleep(forTimeInterval: 0.8)
+        /* Long enough for the CPU and process samplers to take a real
+           second delta instead of returning their empty first cache. */
+        Thread.sleep(forTimeInterval: 2.0)
 
+        let processSample = processes.sample()
         let snapshot = MetricsSnapshot(
             cpu: cpu.sample(),
             memory: memory.sample(),
             thermal: thermal.sample(),
             network: network.sample(),
             gpu: gpu.sample(),
-            topCPU: processes.sample().cpu,
-            topMemory: processes.sample().memory
+            topCPU: processSample.cpu,
+            topMemory: processSample.memory
         )
 
         var state = MetricsState()
@@ -37,6 +41,9 @@ enum Render {
 
         let settings = SettingsStore()
         settings.networkScope = .live
+        /* Inactive draws the deterministic mid-beat frame instead of running
+           the timeline, so snapshots always show the spike. */
+        let heartbeat = HeartbeatState()
         var revision = 0
 
         func popoverView() -> PopoverView {
@@ -46,6 +53,7 @@ enum Render {
                 settings: settings,
                 processMode: .cpu,
                 revision: revision,
+                heartbeat: heartbeat,
                 onProcessModeChange: { _ in },
                 onSettings: {},
                 onQuit: {}
@@ -61,17 +69,18 @@ enum Render {
         let settingsView = SettingsView(
             settings: settings,
             loginError: nil,
-            revision: 0
+            revision: 0,
+            heartbeat: heartbeat
         )
         .background(Color(nsColor: .windowBackgroundColor))
 
         let directory = (path as NSString).deletingLastPathComponent
-        save(settingsView, to: directory + "/settings.png", scale: 2)
 
         NSApplication.shared.setActivationPolicy(.accessory)
         hostSnapshot(
             popoverView().background(Color(nsColor: .windowBackgroundColor)),
             size: CGSize(width: Theme.width, height: Theme.height),
+            dark: dark,
             to: directory + "/popover-hosted.png"
         )
 
@@ -79,6 +88,7 @@ enum Render {
         hostSnapshot(
             popoverView().background(Color(nsColor: .windowBackgroundColor)),
             size: CGSize(width: Theme.width, height: Theme.height),
+            dark: dark,
             to: directory + "/popover-today-hosted.png"
         )
         settings.networkScope = .live
@@ -89,24 +99,27 @@ enum Render {
                 settings: settings,
                 processMode: .memory,
                 revision: revision + 1,
+                heartbeat: heartbeat,
                 onProcessModeChange: { _ in },
                 onSettings: {},
                 onQuit: {}
             )
             .background(Color(nsColor: .windowBackgroundColor)),
             size: CGSize(width: Theme.width, height: Theme.height),
+            dark: dark,
             to: directory + "/popover-memory-hosted.png"
         )
 
         hostSnapshot(
             settingsView,
-            size: CGSize(width: 420, height: 350),
-            to: directory + "/settings-hosted.png"
+            size: CGSize(width: 420, height: 356),
+            dark: dark,
+            to: directory + "/settings.png"
         )
     }
 
     @MainActor
-    private static func hostSnapshot<V: View>(_ view: V, size: CGSize, to path: String) {
+    private static func hostSnapshot<V: View>(_ view: V, size: CGSize, dark: Bool = false, to path: String) {
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless],
@@ -114,7 +127,7 @@ enum Render {
             defer: false
         )
         window.isReleasedWhenClosed = false
-        window.appearance = NSAppearance(named: .aqua)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.backgroundColor = .windowBackgroundColor
 
         let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))

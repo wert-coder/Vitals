@@ -4,95 +4,27 @@ import SwiftUI
 /* MARK: - Surfaces */
 
 struct Tile<Content: View>: View {
-    private let tint: Color
     private let content: Content
 
-    init(tint: Color = .clear, @ViewBuilder content: () -> Content) {
-        self.tint = tint
+    init(@ViewBuilder content: () -> Content) {
         self.content = content()
     }
 
     var body: some View {
         content
-            .padding(Theme.tilePadding)
+            .padding(.horizontal, Theme.tilePadding)
+            .padding(.vertical, 11)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.16),
-                                        Color.white.opacity(0.0)
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        tint.opacity(0.07),
-                                        tint.opacity(0.015),
-                                        Color.clear
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.48),
-                                        Color.white.opacity(0.12),
-                                        Color.primary.opacity(0.05)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.8
-                            )
-                    }
-                    .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
+                    .fill(Theme.card)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous)
+                    .strokeBorder(Theme.cardBorder, lineWidth: 0.7)
             }
     }
 }
-
-/// Soft vertical wash behind the glass cards. Kept very light so the
-/// popover's own material remains the dominant surface in the live app.
-struct AmbientBackdrop: View {
-    var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    Theme.cpu.opacity(0.055),
-                    Color.clear,
-                    Theme.memory.opacity(0.035)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            LinearGradient(
-                colors: [
-                    Color.white.opacity(0.10),
-                    Color.clear
-                ],
-                startPoint: .top,
-                endPoint: .center
-            )
-        }
-        .allowsHitTesting(false)
-    }
-}
-
 
 struct Sparkline: View {
     var values: [Double]
@@ -110,7 +42,7 @@ struct Sparkline: View {
                 if grid {
                     ForEach(1..<4) { line in
                         Rectangle()
-                            .fill(Color.primary.opacity(0.055))
+                            .fill(Color.primary.opacity(0.05))
                             .frame(height: 0.5)
                             .offset(y: geometry.size.height * CGFloat(line) / 4 - geometry.size.height / 2)
                     }
@@ -119,7 +51,7 @@ struct Sparkline: View {
                     areaPath(points, size: geometry.size)
                         .fill(
                             LinearGradient(
-                                colors: [color.opacity(0.24), color.opacity(0.01)],
+                                colors: [color.opacity(0.18), color.opacity(0.01)],
                                 startPoint: .top,
                                 endPoint: .bottom
                             )
@@ -139,10 +71,10 @@ struct Sparkline: View {
                 if endpoint, let last = points.last {
                     Circle()
                         .fill(color)
-                        .frame(width: 4.5, height: 4.5)
+                        .frame(width: 4, height: 4)
                         .overlay {
                             Circle()
-                                .strokeBorder(Color.white.opacity(0.75), lineWidth: 1)
+                                .strokeBorder(Color.white.opacity(0.65), lineWidth: 0.8)
                         }
                         .position(last)
                 }
@@ -231,13 +163,13 @@ struct SegmentOption<Value: Hashable>: Identifiable {
     var id: Value { value }
 }
 
-struct GlassSegmentedControl<Value: Hashable>: View {
+struct SegmentedControl<Value: Hashable>: View {
     let options: [SegmentOption<Value>]
     let selection: Value
     let onSelect: (Value) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 1) {
             ForEach(options) { option in
                 let selected = option.value == selection
                 Button {
@@ -246,17 +178,17 @@ struct GlassSegmentedControl<Value: Hashable>: View {
                     Text(option.title)
                         .font(.system(size: 9.5, weight: selected ? .semibold : .medium))
                         .foregroundStyle(selected ? Color.primary : Color.secondary)
-                        .padding(.horizontal, 8)
-                        .frame(height: 19)
+                        .padding(.horizontal, 7)
+                        .frame(height: 20)
                         .background {
                             if selected {
                                 Capsule(style: .continuous)
-                                    .fill(Color(nsColor: .controlBackgroundColor).opacity(0.92))
+                                    .fill(Theme.controlSelected)
                                     .overlay {
                                         Capsule(style: .continuous)
-                                            .strokeBorder(Color.white.opacity(0.40), lineWidth: 0.5)
+                                            .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
                                     }
-                                    .shadow(color: Color.black.opacity(0.12), radius: 1.5, x: 0, y: 0.5)
+                                    .shadow(color: Color.black.opacity(0.08), radius: 1, x: 0, y: 0.5)
                             }
                         }
                         .contentShape(Capsule())
@@ -267,11 +199,7 @@ struct GlassSegmentedControl<Value: Hashable>: View {
         .padding(2)
         .background {
             Capsule(style: .continuous)
-                .fill(Color.primary.opacity(0.055))
-                .overlay {
-                    Capsule(style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
-                }
+                .fill(Theme.controlFill)
         }
     }
 }
@@ -284,10 +212,10 @@ struct IconButtonStyle: ButtonStyle {
             .frame(width: 26, height: 26)
             .background {
                 Circle()
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0.055))
+                    .fill(Color.primary.opacity(configuration.isPressed ? 0.12 : 0.05))
                     .overlay {
                         Circle()
-                            .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.5)
+                            .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
                     }
             }
             .contentShape(Circle())
@@ -310,10 +238,10 @@ struct MemoryBar: View {
                 segment(app / total, color: Theme.memory, width: geometry.size.width)
                 segment(wired / total, color: Theme.wired, width: geometry.size.width)
                 segment(compressed / total, color: Theme.compressed, width: geometry.size.width)
-                segment(cached / total, color: Color(nsColor: .systemGray).opacity(0.5), width: geometry.size.width)
+                segment(cached / total, color: Color(nsColor: .systemGray).opacity(0.55), width: geometry.size.width)
                 segment(free / total, color: .clear, width: geometry.size.width)
             }
-            .background(Color.primary.opacity(0.06))
+            .background(Theme.track)
             .clipShape(Capsule())
         }
     }
@@ -337,7 +265,7 @@ struct PressureBadge: View {
     }
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 4) {
             Circle()
                 .fill(color)
                 .frame(width: 5, height: 5)
@@ -398,7 +326,7 @@ struct ProcessRow: View {
                             .fill(Color.primary.opacity(0.075))
                             .overlay {
                                 RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5)
+                                    .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
                             }
                         Text(monogram)
                             .font(.system(size: 8, weight: .bold, design: .rounded))
@@ -406,10 +334,10 @@ struct ProcessRow: View {
                     }
                 }
             }
-            .frame(width: 15, height: 15)
+            .frame(width: 16, height: 16)
 
             Text(sample.name)
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: 11, weight: .medium))
                 .lineLimit(1)
                 .truncationMode(.tail)
 
@@ -417,20 +345,19 @@ struct ProcessRow: View {
 
             ZStack(alignment: .leading) {
                 Capsule(style: .continuous)
-                    .fill(Color.primary.opacity(0.07))
+                    .fill(Theme.track)
                 Capsule(style: .continuous)
-                    .fill(tint.opacity(0.70))
-                    .frame(width: max(3.5, 26 * CGFloat(min(1, max(0, fraction)))))
+                    .fill(tint.opacity(0.65))
+                    .frame(width: max(3.5, 28 * CGFloat(min(1, max(0, fraction)))))
             }
-            .frame(width: 26, height: 3.5)
+            .frame(width: 28, height: 4)
             .help("Relative to the busiest process")
 
             Text(value)
                 .font(.system(size: 10.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .frame(width: 46, alignment: .trailing)
+                .frame(width: 48, alignment: .trailing)
         }
-        .padding(.horizontal, 4)
-        .frame(height: 20)
+        .frame(height: 21)
     }
 }

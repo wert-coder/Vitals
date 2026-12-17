@@ -14,7 +14,7 @@ A tiny, native macOS menu bar monitor — CPU, memory, temperature, network, and
 
 - **Compact menu bar readout** — icon plus live CPU and temperature (or CPU only, or icon only), with fixed-width digits so the menu bar never jitters.
 - **CPU & memory** — usage with a short history sparkline, GPU utilization, memory breakdown, swap, and kernel pressure at a glance.
-- **Temperature & fan** — CPU, GPU, and SoC die temperatures, thermal state, and fan speed. Apple Silicon fans often stop completely when cool, so a stopped fan reads **Idle**.
+- **Temperature & fan** — CPU and GPU die temperatures, thermal state, and fan speed. Apple Silicon fans often stop completely when cool, so a stopped fan reads **Idle**.
 - **Network** — switch between **Live** rates, **Today's** persisted total, and the **Session** total.
 - **Top processes** — top four processes by CPU or memory, with app icons and relative usage bars.
 
@@ -61,9 +61,9 @@ open build/Vitals.app --args --open-settings
 
 | Area | Source |
 | --- | --- |
-| UI shell | AppKit `NSStatusItem` + `NSPopover` hosting SwiftUI; glass tiles are `.ultraThinMaterial` cards with specular borders. |
+| UI shell | AppKit `NSStatusItem` + `NSPopover` hosting SwiftUI; solid cards with hairline borders, no blur or specular effects. The header ECG is a small Core Animation sweep that pauses when its window is closed. |
 | CPU / memory | `host_processor_info`, `host_statistics64`, `vm.swapusage`, and the kernel memory-pressure level. |
-| Temperature | AppleSMC die sensors discovered by key enumeration (`Tp`/`Te` CPU clusters, `Tg` GPU, `TCM` SoC), with IOHID temperature sensors as fallback. |
+| Temperature | AppleSMC die sensors discovered by key enumeration (`Tp`/`Te` CPU clusters, `Tg`/`Th1`/`Ts1` GPU, `TCM` SoC), with IOHID temperature sensors as fallback. |
 | Fans | AppleSMC `FNum` and `F<n>Ac`; a stopped fan is shown as Idle. |
 | Network | Per-interface `getifaddrs` counters with 32-bit wrap handling; Today totals are stored locally per calendar day. |
 | GPU / processes | `IOAccelerator` statistics and `proc_listallpids` / `proc_pid_rusage`. |

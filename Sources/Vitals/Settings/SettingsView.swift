@@ -5,12 +5,13 @@ struct SettingsView: View {
     let settings: SettingsStore
     let loginError: String?
     let revision: Int
+    @ObservedObject var heartbeat: HeartbeatState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 13) {
             header
 
-            settingsCard("Menu bar", tint: Theme.cpu) {
+            settingsCard("Menu bar") {
                 settingRow("Display") {
                     Picker(
                         "",
@@ -58,7 +59,7 @@ struct SettingsView: View {
                 )
             }
 
-            settingsCard("System", tint: Theme.memory) {
+            settingsCard("System") {
                 settingRow("Refresh rate") {
                     Picker(
                         "",
@@ -99,34 +100,17 @@ struct SettingsView: View {
 
             Text("Local only · No analytics")
                 .font(.system(size: 9))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
         }
         .padding(18)
-        .frame(width: 420, height: 350)
-        .background(AmbientBackdrop())
+        .frame(width: 420, height: 356)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var header: some View {
         HStack(spacing: 11) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Theme.cpu, Theme.memory],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.35), lineWidth: 0.6)
-                    }
-                Image(systemName: "waveform.path.ecg")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-            }
-            .frame(width: 36, height: 36)
+            HeartbeatIcon(size: 38, active: heartbeat.isActive)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text("Vitals")
@@ -139,16 +123,16 @@ struct SettingsView: View {
             Spacer()
 
             Text("1.0")
-                .font(.system(size: 9, weight: .medium).monospacedDigit())
+                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
                 .background {
                     Capsule(style: .continuous)
-                        .fill(Color.primary.opacity(0.05))
+                        .fill(Theme.card)
                         .overlay {
                             Capsule(style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.5)
+                                .strokeBorder(Theme.cardBorder, lineWidth: 0.5)
                         }
                 }
         }
@@ -156,14 +140,13 @@ struct SettingsView: View {
 
     private func settingsCard<Content: View>(
         _ title: String,
-        tint: Color,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title.uppercased())
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 9.5, weight: .semibold))
                 .tracking(0.7)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
 
             VStack(spacing: 0) {
                 content()
@@ -172,42 +155,11 @@ struct SettingsView: View {
             .padding(.vertical, 5)
             .background {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [Color.white.opacity(0.16), Color.clear],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [tint.opacity(0.07), Color.clear],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(
-                                LinearGradient(
-                                    colors: [
-                                        Color.white.opacity(0.45),
-                                        Color.white.opacity(0.10),
-                                        Color.primary.opacity(0.05)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 0.7
-                            )
-                    }
+                    .fill(Theme.card)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Theme.cardBorder, lineWidth: 0.7)
             }
         }
     }
@@ -234,6 +186,8 @@ struct SettingsView: View {
     }
 
     private var rowDivider: some View {
-        Divider().opacity(0.55)
+        Rectangle()
+            .fill(Theme.divider)
+            .frame(height: 0.5)
     }
 }

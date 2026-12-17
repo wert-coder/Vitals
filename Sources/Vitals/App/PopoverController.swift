@@ -7,6 +7,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
     private let store: MetricsStore
     private let settings: SettingsStore
     private let hosting: NSHostingController<PopoverView>
+    private let heartbeat = HeartbeatState()
     private let onSettings: () -> Void
     private let onQuit: () -> Void
 
@@ -31,6 +32,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
                 settings: settings,
                 processMode: .cpu,
                 revision: 0,
+                heartbeat: heartbeat,
                 onProcessModeChange: { _ in },
                 onSettings: onSettings,
                 onQuit: onQuit
@@ -68,6 +70,7 @@ final class PopoverController: NSObject, NSPopoverDelegate {
             settings: settings,
             processMode: processMode,
             revision: revision,
+            heartbeat: heartbeat,
             onProcessModeChange: { [weak self] mode in
                 guard let self else { return }
                 self.processMode = mode
@@ -102,7 +105,12 @@ final class PopoverController: NSObject, NSPopoverDelegate {
         }
     }
 
+    func popoverDidShow(_ notification: Notification) {
+        heartbeat.isActive = true
+    }
+
     func popoverDidClose(_ notification: Notification) {
+        heartbeat.isActive = false
         closedAt = Date()
     }
 }

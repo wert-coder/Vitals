@@ -406,7 +406,20 @@ static int smc_key_is_cpu_temp(const char *key) {
 }
 
 static int smc_key_is_gpu_temp(const char *key) {
-    return strncmp(key, "Tg", 2) == 0;
+    /* Tg* is the older GPU layout. On the M1 base chip the GPU groups live
+       under the a/b/x/z variants of Th1 and Ts1 instead (iSMC: GPU Group
+       1/2). Exact suffixes avoid unrelated keys such as Ts1P. */
+    if (strncmp(key, "Tg", 2) == 0) {
+        return 1;
+    }
+    if (strlen(key) != 4) {
+        return 0;
+    }
+    if (strncmp(key, "Th1", 3) != 0 && strncmp(key, "Ts1", 3) != 0) {
+        return 0;
+    }
+    char suffix = key[3];
+    return suffix == 'a' || suffix == 'b' || suffix == 'x' || suffix == 'z';
 }
 
 static int smc_key_is_soc_temp(const char *key) {
@@ -462,9 +475,36 @@ static int smc_enumerate_temperature_keys(
     return found;
 }
 
-static double smc_max_temperature(char keys[][5], int count) {
+/* Some MacBookPro17,1 boards expose an alternate M1 sensor layout:
+   Tp2a/Tp3a/.../Te0a/Te3a are the real per-cluster die sensors, while the
+   b, x and z variants next to them are auxiliary probes that read noticeably
+   hotter. The same pattern applies to the M1 GPU groups (Th1 and Ts1). Prefer
+   the "a" reading whenever its siblings exist. */
+static int smc_key_is_auxiliary_sensor(char keys[][5], int count, const char *key) {
+    if (strlen(key) != 4) {
+        return 0;
+    }
+    char suffix = key[3];
+    if (suffix != 'b' && suffix != 'x' && suffix != 'z') {
+        return 0;
+    }
+
+    char primary[5] = { key[0], key[1], key[2], 'a', '\0' };
+    for (int i = 0; i < count; i++) {
+        if (strcmp(keys[i], primary) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static double smc_max_temperature(char keys[][5], int count, int skip_auxiliary) {
     double best = NAN;
     for (int i = 0; i < count; i++) {
+        if (skip_auxiliary && smc_key_is_auxiliary_sensor(keys, count, keys[i])) {
+            continue;
+        }
+
         VitalsSMCValue value;
         if (!smc_read(keys[i], &value)) {
             continue;
@@ -492,7 +532,7 @@ double vitals_smc_cpu_temp(void) {
         g_smc_cpu_key_count = smc_enumerate_temperature_keys(
             g_smc_cpu_keys, VITALS_SMC_MAX_TEMP_KEYS, smc_key_is_cpu_temp);
     }
-    double temperature = smc_max_temperature(g_smc_cpu_keys, g_smc_cpu_key_count);
+    double temperature = smc_max_temperature(g_smc_cpu_keys, g_smc_cpu_key_count, 1);
     if (isfinite(temperature)) {
         return temperature;
     }
@@ -519,7 +559,7 @@ double vitals_smc_gpu_temp(void) {
         g_smc_gpu_key_count = smc_enumerate_temperature_keys(
             g_smc_gpu_keys, VITALS_SMC_MAX_TEMP_KEYS, smc_key_is_gpu_temp);
     }
-    return smc_max_temperature(g_smc_gpu_keys, g_smc_gpu_key_count);
+    return smc_max_temperature(g_smc_gpu_keys, g_smc_gpu_key_count, 1);
 }
 
 double vitals_smc_soc_temp(void) {
@@ -527,5 +567,5 @@ double vitals_smc_soc_temp(void) {
         g_smc_soc_key_count = smc_enumerate_temperature_keys(
             g_smc_soc_keys, 8, smc_key_is_soc_temp);
     }
-    return smc_max_temperature(g_smc_soc_keys, g_smc_soc_key_count);
+    return smc_max_temperature(g_smc_soc_keys, g_smc_soc_key_count, 0);
 }

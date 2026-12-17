@@ -5,6 +5,7 @@ import SwiftUI
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let settings: SettingsStore
     private let hosting: NSHostingController<SettingsView>
+    private let heartbeat = HeartbeatState()
     private var revision = 0
     private var cancellables = Set<AnyCancellable>()
 
@@ -14,7 +15,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             rootView: SettingsView(
                 settings: settings,
                 loginError: settings.loginItemError,
-                revision: 0
+                revision: 0,
+                heartbeat: heartbeat
             )
         )
 
@@ -46,11 +48,21 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         hosting.rootView = SettingsView(
             settings: settings,
             loginError: settings.loginItemError,
-            revision: revision
+            revision: revision,
+            heartbeat: heartbeat
         )
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        heartbeat.isActive = true
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        heartbeat.isActive = false
+    }
+
     func windowWillClose(_ notification: Notification) {
+        heartbeat.isActive = false
         NSApp.setActivationPolicy(.accessory)
     }
 }

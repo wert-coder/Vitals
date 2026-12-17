@@ -27,7 +27,7 @@ final class ThermalSampler {
 
             let isCPU = lower.contains("pacc") || lower.contains("eacc")
             let isDie = lower.contains("tdie") || lower.contains("cpu")
-            let isGPU = lower.contains("gpu mtr") || lower.contains("tdev")
+            let isGPU = lower.contains("gpu mtr")
             let isSOC = lower.contains("soc mtr") || lower.contains("die temp")
             let isBattery = lower.contains("battery") || lower.contains("gas gauge")
 
