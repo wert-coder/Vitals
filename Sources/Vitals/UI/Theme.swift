@@ -2,15 +2,17 @@ import AppKit
 import SwiftUI
 
 enum Theme {
-    static let width: CGFloat = 360
-    static let height: CGFloat = 600
-    static let horizontalPadding: CGFloat = 14
-    static let topPadding: CGFloat = 12
-    static let bottomPadding: CGFloat = 10
-    static let tilePadding: CGFloat = 12
+    static let width: CGFloat = 348
+    static let height: CGFloat = 500
+    static let settingsWidth: CGFloat = 400
+    static let settingsHeight: CGFloat = 300
+    static let horizontalPadding: CGFloat = 12
+    static let topPadding: CGFloat = 10
+    static let bottomPadding: CGFloat = 8
+    static let tilePadding: CGFloat = 11
     static let tileRadius: CGFloat = 20
     static let panelRadius: CGFloat = 20
-    static let gap: CGFloat = 8
+    static let gap: CGFloat = 7
 
     static let cpu = Color(nsColor: .systemBlue)
     static let memory = Color(nsColor: .systemTeal)

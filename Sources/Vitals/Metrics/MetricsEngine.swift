@@ -5,19 +5,12 @@ final class MetricsStore: ObservableObject {
     @Published private(set) var state = MetricsState()
     private var history = MetricsHistory()
 
-    init() {
-        var initial = MetricsState()
-        initial.uptime = ProcessInfo.processInfo.systemUptime
-        state = initial
-    }
-
     func apply(_ snapshot: MetricsSnapshot) {
         history.append(snapshot)
 
         var next = MetricsState()
         next.snapshot = snapshot
         next.history = history
-        next.uptime = ProcessInfo.processInfo.systemUptime
         state = next
     }
 }

@@ -8,7 +8,7 @@ struct SettingsView: View {
     @ObservedObject var heartbeat: HeartbeatState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 11) {
             header
 
             settingsCard("Menu bar") {
@@ -65,50 +65,25 @@ struct SettingsView: View {
                     isOn: Binding(
                         get: { settings.launchAtLogin },
                         set: { settings.launchAtLogin = $0 }
-                    )
+                    ),
+                    warning: loginError
                 )
-
-                if let loginError {
-                    Text(loginError)
-                        .font(.system(size: 10))
-                        .foregroundStyle(Color(nsColor: .systemRed))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.bottom, 4)
-                }
             }
 
-            Spacer(minLength: 0)
-
-            Text("Local only · No analytics")
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
         }
-        .padding(18)
-        .frame(width: 420, height: 356)
+        .padding(16)
+        .frame(width: Theme.settingsWidth, height: Theme.settingsHeight)
         .background(AppBackdrop())
     }
 
     private var header: some View {
-        HStack(spacing: 11) {
-            HeartbeatIcon(size: 38, active: heartbeat.isActive)
+        HStack(spacing: 9) {
+            HeartbeatIcon(size: 32, active: heartbeat.isActive)
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Vitals")
-                    .font(.system(size: 17, weight: .semibold))
-                Text("Menu bar system monitor")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-            }
+            Text("Vitals")
+                .font(.system(size: 16, weight: .semibold))
 
             Spacer()
-
-            Text("1.0")
-                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .glassSurface(cornerRadius: 999)
         }
     }
 
@@ -126,7 +101,7 @@ struct SettingsView: View {
                 content()
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 5)
+            .padding(.vertical, 4)
             .glassSurface(cornerRadius: Theme.tileRadius, transparent: true)
         }
     }
@@ -141,15 +116,29 @@ struct SettingsView: View {
             Spacer(minLength: 8)
             content()
         }
-        .frame(height: 32)
+        .frame(height: 30)
     }
 
-    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        Toggle(title, isOn: isOn)
-            .toggleStyle(.checkbox)
-            .font(.system(size: 11.5, weight: .medium))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 28)
+    private func toggleRow(
+        _ title: String,
+        isOn: Binding<Bool>,
+        warning: String? = nil
+    ) -> some View {
+        Toggle(isOn: isOn) {
+            HStack(spacing: 5) {
+                Text(title)
+                if let warning {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Color(nsColor: .systemOrange))
+                        .help(warning)
+                }
+            }
+        }
+        .toggleStyle(.checkbox)
+        .font(.system(size: 11.5, weight: .medium))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 26)
     }
 
     private var rowDivider: some View {

@@ -25,7 +25,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.center()
-        window.setFrameAutosaveName("VitalsSettingsWindow")
 
         super.init(window: window)
         window.delegate = self

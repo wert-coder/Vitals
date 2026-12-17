@@ -167,5 +167,4 @@ struct MetricsHistory {
 struct MetricsState {
     var snapshot = MetricsSnapshot()
     var history = MetricsHistory()
-    var uptime: TimeInterval = 0
 }

@@ -129,7 +129,7 @@ struct Tile<Content: View>: View {
     var body: some View {
         content
             .padding(.horizontal, Theme.tilePadding)
-            .padding(.vertical, 11)
+            .padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glassSurface(cornerRadius: Theme.tileRadius, tint: tint, transparent: true)
     }
@@ -334,7 +334,7 @@ struct GlassPicker<Value: Hashable>: View {
     let options: [SegmentOption<Value>]
     let selection: Value
     let onSelect: (Value) -> Void
-    var width: CGFloat = 196
+    var width: CGFloat = 184
 
     private var selectedTitle: String {
         options.first { $0.value == selection }?.title ?? ""
@@ -367,10 +367,10 @@ struct GlassPicker<Value: Hashable>: View {
 struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: 10.5, weight: .semibold))
             .foregroundStyle(.secondary)
-            .frame(width: 26, height: 26)
-            .glassSurface(cornerRadius: 13, interactive: true)
+            .frame(width: 24, height: 24)
+            .glassSurface(cornerRadius: 12, interactive: true)
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
             .contentShape(Circle())

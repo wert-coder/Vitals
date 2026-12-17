@@ -34,7 +34,6 @@ struct PopoverView: View {
             temperatureTile(thermal: snapshot.thermal)
             networkTile(network: snapshot.network, history: state.history)
             processesTile(snapshot: snapshot)
-            footer
         }
         .padding(.horizontal, Theme.horizontalPadding)
         .padding(.top, Theme.topPadding)
@@ -49,17 +48,11 @@ struct PopoverView: View {
     /* MARK: - Header */
 
     private var header: some View {
-        HStack(spacing: 10) {
-            HeartbeatIcon(size: 28, active: heartbeat.isActive)
+        HStack(spacing: 8) {
+            HeartbeatIcon(size: 24, active: heartbeat.isActive)
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Vitals")
-                    .font(.system(size: 14, weight: .semibold))
-                Text("Up \(Fmt.uptime(state.uptime))")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
+            Text("Vitals")
+                .font(.system(size: 13.5, weight: .semibold))
 
             Spacer(minLength: 8)
 
@@ -68,8 +61,14 @@ struct PopoverView: View {
             }
             .buttonStyle(IconButtonStyle())
             .help("Settings")
+
+            Button(action: onQuit) {
+                Image(systemName: "power")
+            }
+            .buttonStyle(IconButtonStyle())
+            .help("Quit Vitals")
         }
-        .frame(height: 28)
+        .frame(height: 24)
     }
 
     /* MARK: - CPU */
@@ -91,9 +90,6 @@ struct PopoverView: View {
                             .font(.system(size: 9.5, weight: .medium).monospacedDigit())
                             .foregroundStyle(.secondary)
                     }
-                    Text("\(snapshot.cpu.perCore.count) cores")
-                        .font(.system(size: 9.5))
-                        .foregroundStyle(.tertiary)
                 }
 
                 HStack(alignment: .center, spacing: 12) {
@@ -198,17 +194,21 @@ struct PopoverView: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.secondary)
                     Spacer(minLength: 4)
-                    Text(thermalStateLabel(thermal.thermalState))
-                        .font(.system(size: 9.5, weight: .medium))
-                        .foregroundStyle(thermalStateColor(thermal.thermalState))
+                    if thermal.thermalState != .nominal {
+                        Text(thermalStateLabel(thermal.thermalState))
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(thermalStateColor(thermal.thermalState))
+                    }
                 }
 
                 HStack(spacing: 0) {
                     tempColumn("CPU", thermal.cpuTemp)
                     columnDivider
                     tempColumn("GPU", thermal.gpuTemp)
-                    columnDivider
-                    fanColumn(thermal.fanRPMs)
+                    if !thermal.fanRPMs.isEmpty {
+                        columnDivider
+                        fanColumn(thermal.fanRPMs)
+                    }
                 }
             }
         }
@@ -445,7 +445,7 @@ struct PopoverView: View {
                 }
                 .frame(height: 22)
 
-                ForEach(Array(samples.prefix(4))) { sample in
+                ForEach(Array(samples.prefix(3))) { sample in
                     ProcessRow(
                         sample: sample,
                         fraction: maximum > 0
@@ -461,27 +461,4 @@ struct PopoverView: View {
         }
     }
 
-    /* MARK: - Footer */
-
-    private var footer: some View {
-        VStack(spacing: 6) {
-            Rectangle()
-                .fill(Theme.divider)
-                .frame(height: 0.5)
-            HStack {
-                Text("Vitals 1.0 · \(Int(settings.refreshInterval))s refresh")
-                    .font(.system(size: 9))
-                    .foregroundStyle(.tertiary)
-                Spacer()
-                Button("Quit") {
-                    onQuit()
-                }
-                .buttonStyle(.plain)
-                .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .help("Quit Vitals")
-            }
-            .frame(height: 14)
-        }
-    }
 }

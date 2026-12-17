@@ -25,7 +25,7 @@ Vitals lives in the menu bar and stays out of the way. A live ECG sweep and a fi
 - **CPU & memory** — total load, GPU utilization, a 60-sample sparkline, memory breakdown by App / Wired / Compressed / Cache, swap, and kernel pressure.
 - **Temperature & fan** — CPU and GPU die temperatures from AppleSMC, thermal state, and fan speed. Apple Silicon fans often stop completely when cool, so a stopped fan reads **Idle**.
 - **Network** — switch between **Live** rates, **Today's** total, and the **Session** total, with a dual sparkline.
-- **Top processes** — the four busiest processes by CPU or memory, with app icons and relative usage bars.
+- **Top processes** — the three busiest processes by CPU or memory, with app icons and relative usage bars.
 - **Native by design** — AppKit `NSStatusItem` + `NSPopover` hosting SwiftUI. On macOS 26 the cards use native clear Liquid Glass and the panel eases in with a soft scale-and-fade; older releases get a matching translucent fallback.
 
 <p align="center">
@@ -65,7 +65,7 @@ The app is ad-hoc signed. On another Mac, the first launch may need **System Set
 - **Left-click** the menu bar readout to open or close the popover.
 - **Right-click** for Open Vitals, Settings…, About Vitals, Launch at Login, and Quit Vitals.
 - Use the **Live / Today / Session** switch for network scope and **CPU / Memory** for process ranking.
-- The **gear** opens Settings: menu bar display, temperature unit, refresh rate, GPU toggle, and Launch at login.
+- The **gear** opens Settings: menu bar display, temperature unit, refresh rate, GPU toggle, and Launch at login. The **power** button quits Vitals.
 - Launching Vitals again brings the running instance forward; only one copy runs at a time.
 
 ## Build & develop

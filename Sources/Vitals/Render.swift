@@ -103,7 +103,6 @@ enum Render {
 
         var state = MetricsState()
         state.snapshot = snapshot
-        state.uptime = ProcessInfo.processInfo.systemUptime
         state.history = syntheticHistory(for: snapshot)
 
         let settings = SettingsStore()
@@ -191,7 +190,7 @@ enum Render {
 
         hostSnapshot(
             settingsView,
-            size: CGSize(width: 420, height: 356),
+            size: CGSize(width: Theme.settingsWidth, height: Theme.settingsHeight),
             dark: dark,
             to: directory + "/settings.png"
         )
